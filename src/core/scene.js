@@ -2,7 +2,7 @@
    core/scene.js
    A tool describes its artwork as a Scene: a background colour plus ordered
    layers, one flat colour each (or one linear gradient), holding circles /
-   rects / polygons, slices (a vertical strip cut out of a disc, with true
+   rects / rounded rects / polygons, slices (a vertical strip cut out of a disc, with true
    arcs), stroked lines (polylines with their own width, round or butt ends)
    and type (characters of the built-in monospace font, PL.glyphs).
    The same Scene is drawn to canvas (preview, PNG, video) and written out as
@@ -28,7 +28,7 @@ PL.Scene = class Scene {
   layer(key, fill, name, ci, opacity = 1) {
     let L = this._byKey.get(key);
     if (!L) {
-      L = { key, name: name || key, fill, ci, opacity, cap: 'round', c: [], r: [], q: [], p: [], k: [], s: [], sl: [], g: [], gs: 0 };
+      L = { key, name: name || key, fill, ci, opacity, cap: 'round', c: [], r: [], rr: [], q: [], p: [], k: [], s: [], sl: [], g: [], gs: 0 };
       this._byKey.set(key, L);
       this.layers.push(L);
     }
@@ -37,6 +37,8 @@ PL.Scene = class Scene {
 
   // Layer storage (flat arrays keep big scenes fast):
   //   c: circles [x, y, r, …]   r: rects [x, y, w, h, …]
+  //   rr: rounded rects [x, y, w, h, r1, r2, r3, r4, …] — corner radii top-left, top-right, bottom-right,
+  //      bottom-left (0: a square corner); true arcs in SVG too
   //   q: quads [x0, y0, x1, y1, x2, y2, x3, y3, …]   p: polygons [[x0, y0, x1, y1, …], …]
   //   k: capsules [ax, ay, ra, bx, by, rb, …] — a round-ended stroke from A to B that can taper
   //      (ra != rb). One path each, so they draw fast and stay tidy in SVG.
@@ -54,6 +56,11 @@ PL.Scene = class Scene {
     L.k.push(ax, ay, ra, bx, by, rb);
   }
   static rect(L, x, y, w, h) { L.r.push(x, y, w, h); }
+  static rrect(L, x, y, w, h, r1, r2 = r1, r3 = r1, r4 = r1) {
+    if (!(w > 0 && h > 0)) return;
+    const m = Math.min(w, h) / 2, k = (r) => Math.max(0, Math.min(m, r || 0));
+    (L.rr || (L.rr = [])).push(x, y, w, h, k(r1), k(r2), k(r3), k(r4));
+  }
   static quad(L, x0, y0, x1, y1, x2, y2, x3, y3) { L.q.push(x0, y0, x1, y1, x2, y2, x3, y3); }
   static poly(L, pts) { L.p.push(pts); }
   static stroke(L, pts, w, closed = false) { if (pts.length >= 4 && w > 0) L.s.push({ pts, w, closed }); }
@@ -75,6 +82,20 @@ PL.render = (() => {
     const a = Math.max(sl[i], cx - r), b = Math.min(sl[i + 1], cx + r);
     const ta = Math.acos(Math.max(-1, Math.min(1, (a - cx) / r))), tb = Math.acos(Math.max(-1, Math.min(1, (b - cx) / r)));
     return { cx, cy, r, a, b, ta, tb };
+  }
+
+  // A rounded rect's outline, clockwise from the top edge (radii: top-left, top-right, bottom-right, bottom-left).
+  function roundRectPath(ctx, a, i) {
+    const x = a[i], y = a[i + 1], w = a[i + 2], h = a[i + 3], r1 = a[i + 4], r2 = a[i + 5], r3 = a[i + 6], r4 = a[i + 7], Q = Math.PI / 2;
+    ctx.moveTo(x + r1, y);
+    ctx.lineTo(x + w - r2, y);
+    if (r2 > 0) ctx.arc(x + w - r2, y + r2, r2, -Q, 0);
+    ctx.lineTo(x + w, y + h - r3);
+    if (r3 > 0) ctx.arc(x + w - r3, y + h - r3, r3, 0, Q);
+    ctx.lineTo(x + r4, y + h);
+    if (r4 > 0) ctx.arc(x + r4, y + h - r4, r4, Q, 2 * Q);
+    ctx.lineTo(x, y + r1);
+    if (r1 > 0) ctx.arc(x + r1, y + r1, r1, 2 * Q, 3 * Q);
   }
 
   /* Type stamps. Thousands of small characters (Atlas with many Columns) draw far faster as masks
@@ -231,6 +252,11 @@ PL.render = (() => {
         ctx.rect(q[i], q[i + 1], q[i + 2], q[i + 3]);
         if (++n === CHUNK) { ctx.fill(); ctx.beginPath(); n = 0; }
       }
+      const rr = L.rr || [];
+      for (let i = 0; i < rr.length; i += 8) {
+        roundRectPath(ctx, rr, i);
+        if (++n === CHUNK) { ctx.fill(); ctx.beginPath(); n = 0; }
+      }
       const u = L.q;
       for (let i = 0; i < u.length; i += 8) {
         ctx.moveTo(u[i], u[i + 1]);
@@ -355,6 +381,13 @@ PL.render = (() => {
       for (let i = 0; i < q.length; i += 4) {
         d.push(`M${f(q[i])} ${f(q[i + 1])}h${f(q[i + 2])}v${f(q[i + 3])}h${f(-q[i + 2])}z`);
       }
+      const rr = L.rr || [];
+      for (let i = 0; i < rr.length; i += 8) {
+        // clockwise from the top edge; an arc only where a corner is rounded
+        const x = rr[i], y = rr[i + 1], w = rr[i + 2], h = rr[i + 3], r1 = rr[i + 4], r2 = rr[i + 5], r3 = rr[i + 6], r4 = rr[i + 7];
+        const arc = (r, dx, dy) => (r > 0 ? `a${f(r)} ${f(r)} 0 0 1 ${f(dx)} ${f(dy)}` : '');
+        d.push(`M${f(x + r1)} ${f(y)}h${f(w - r1 - r2)}${arc(r2, r2, r2)}v${f(h - r2 - r3)}${arc(r3, -r3, r3)}h${f(-(w - r3 - r4))}${arc(r4, -r4, -r4)}v${f(-(h - r4 - r1))}${arc(r1, r1, -r1)}z`);
+      }
       const u = L.q;
       for (let i = 0; i < u.length; i += 8) {
         d.push(`M${f(u[i])} ${f(u[i + 1])}L${f(u[i + 2])} ${f(u[i + 3])}L${f(u[i + 4])} ${f(u[i + 5])}L${f(u[i + 6])} ${f(u[i + 7])}z`);
@@ -437,7 +470,7 @@ PL.render = (() => {
 
   function countShapes(scene) {
     let n = 0;
-    for (const L of scene.layers) n += L.c.length / 3 + L.r.length / 4 + L.q.length / 8 + L.p.length + (L.k ? L.k.length / 6 : 0) + (L.s ? L.s.length : 0) + (L.sl ? L.sl.length / 5 : 0) + (L.g ? L.g.length / 3 : 0);
+    for (const L of scene.layers) n += L.c.length / 3 + L.r.length / 4 + (L.rr ? L.rr.length / 8 : 0) + L.q.length / 8 + L.p.length + (L.k ? L.k.length / 6 : 0) + (L.s ? L.s.length : 0) + (L.sl ? L.sl.length / 5 : 0) + (L.g ? L.g.length / 3 : 0);
     return n;
   }
 

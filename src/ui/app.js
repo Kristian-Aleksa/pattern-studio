@@ -108,7 +108,7 @@ PL.app = (() => {
   const SIZES = [1080, 1600, 2048, 3000, 4096];
   const MAX_AREA = 16777216; // Safari's canvas limit (4096 x 4096)
   const OUTPUT_DEFAULTS = { ratio: '1:1', size: 2048, cw: 1584, ch: 396, render: 'smooth', transparent: false, videoSize: 1080, loops: 3 };
-  const FIRST_SEEDS = { sonar: 642061, culture: 9, cipher: 5, dahlia: 7, coral: 3, whorl: 13, splice: 31, filament: 24, stipple: 654102, rise: 1, prism: 103116, motley: 386649, warp: 1, stitch: 25, quilt: 12, modular: 414828, husk: 2, mist: 3, atlas: 1420, strand: 8, sear: 20, crowd: 10, aura: 2, cobble: 5, brush: 153043, topographic: 14, vein: 9, station: 29, fuzz: 25, flow: 818223 };
+  const FIRST_SEEDS = { sonar: 642061, culture: 9, cipher: 5, dahlia: 7, coral: 3, whorl: 13, splice: 31, filament: 24, stipple: 654102, rise: 1, prism: 103116, motley: 386649, warp: 1, stitch: 25, quilt: 12, modular: 414828, husk: 2, mist: 3, atlas: 1420, strand: 8, sear: 20, crowd: 10, aura: 2, cobble: 5, brush: 153043, topographic: 14, vein: 9, station: 29, fuzz: 25, flow: 818223, static: 2 };
   const firstSeed = (id) => FIRST_SEEDS[id] || 1; // the seed of each tool's default look
   // the frame of its loop each tool's default look shows (on its card, and when it opens): frame 1, unless the
   // tool names another (defaults.frame), within the loop of st (the look)
@@ -2346,9 +2346,10 @@ PL.app = (() => {
     });
   }
 
-  // GitHub and Contact, at the right of the home title. Fill these in: a web address (or mailto: for Contact).
-  // While one is empty its button says it's coming soon instead of going anywhere.
-  const LINKS = { github: '', contact: '' };
+  // GitHub and Contact, at the right of the home title: the pages they open, in a new tab (a web address, or
+  // mailto: for Contact; build.py lists them as links, the only web addresses the file may hold besides the SVG
+  // namespaces). While one is empty its button says it's coming soon instead of going anywhere.
+  const LINKS = { github: 'https://github.com/Kristian-Aleksa/pattern-studio', contact: 'https://kadesign.io/' };
   function footLink(label, url) {
     const a = h('a', url ? { class: 'home-link', href: url, target: '_blank', rel: 'noopener noreferrer' } : { class: 'home-link', href: '#', 'data-soon': '' }, label);
     if (!url) a.addEventListener('click', (e) => { e.preventDefault(); toast(`The ${label} link is coming soon`); });

@@ -31,10 +31,12 @@ def main():
         if "</script" in low or "<!--" in js:
             sys.exit("ERROR: inline JS contains '</script' or '<!--' — escape it.")
 
-    # Nothing may be fetched from the network: only the SVG and XLink namespace strings are allowed.
+    # Nothing may be fetched from the network: only the SVG and XLink namespace strings are allowed, and the
+    # pages the Home page's GitHub and Contact buttons open in a new tab when clicked (links, never loaded).
     urls = set(re.findall(r"https?://[^\s\"')<>]+", html))
     allowed = {"http://www.w3.org/2000/svg", "http://www.w3.org/1999/xlink"}
-    bad = sorted(u for u in urls if u not in allowed and not u.startswith("http://www.w3.org/2000/svg"))
+    links = {"https://github.com/Kristian-Aleksa/pattern-studio", "https://kadesign.io/"}
+    bad = sorted(u for u in urls if u not in allowed and u not in links and not u.startswith("http://www.w3.org/2000/svg"))
     if bad:
         sys.exit("ERROR: external URLs found: " + ", ".join(bad))
 
