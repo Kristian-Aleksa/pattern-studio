@@ -32,10 +32,14 @@
       or lightens the picture, it only roughens it; the edges are printed
       smoother than the faces. The grain is a fixed field of slightly
       clumped noise over the canvas, so it holds still while the coins move.
-      Guides: dashed lines across the frame, like a layout's.
-   5. Colors: the ground (also the coins' light), then the coins' inks,
+   5. Guides: dashed lines down and across the frame, like a layout's: how
+      many each way (Down, Across), where they sit (X, Y: the middle of each
+      set), how far apart (Spacing) and how unevenly (Scatter: each seed
+      scatters them its own way), how thick, and how long their dashes and
+      the gaps between them are (Gap 0: solid lines).
+   6. Colors: the ground (also the coins' light), then the coins' inks,
       dealt out along the roll.
-   6. Animation (Roll): the roll moves toward the viewer one coin a loop (as
+   7. Animation (Roll): the roll moves toward the viewer one coin a loop (as
       many coins as there are inks, so the colors come round), and a wave of
       tilt runs along it, each coin opening and closing a little after the
       one behind it. Seamless; frame 1 is the same at any Roll; Roll 0
@@ -49,7 +53,7 @@
   const num = (v, d) => (Number.isFinite(+v) && v !== '' && v != null ? +v : d); // a setting, or its default
   const { hash } = PL.rng;
 
-  // The ground (the coins' light), then the coins' inks. The default look uses Flame (defaults.palette).
+  // The ground (the coins' light), then the coins' inks. The default look uses Sky (defaults.palette).
   const PALETTES = [
     { name: 'Flame', colors: ['#FF511C', '#000000'] },
     { name: 'Mint', colors: ['#02EB9C', '#000000'] },
@@ -118,8 +122,15 @@
     S('Light', 'rim', 'Rim', 0, 100, 100, { unit: '%', rand: [50, 100], hint: 'How bright the coins\' edges are where they face their light' }),
     S('Light', 'rimAngle', 'Rim light', -180, 180, -120, { unit: '°', rand: [-180, 180], hint: 'Where the light on the coins\' edges comes from (0°: above)' }),
     S('Print', 'grain', 'Grain', 0, 100, 60, { unit: '%', rand: [35, 85], hint: 'How rough the print is: from a smooth blend (0) to a pure grain of the two colors (100)' }),
-    { section: 'Print', key: 'guides', label: 'Guides', type: 'select', def: 'on', rand: false,
-      options: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }], hint: 'Dashed lines across the frame, like a layout\'s' },
+    S('Guides', 'down', 'Down', 0, 6, 1, { rand: [0, 3], hint: 'How many dashed lines run down the frame (0: none)' }),
+    S('Guides', 'across', 'Across', 0, 6, 1, { rand: [0, 3], hint: 'How many dashed lines run across the frame (0: none)' }),
+    S('Guides', 'gx', 'X', 0, 100, 78, { unit: '%', rand: [8, 92], hint: 'Where the lines down sit across the frame (the middle of the set, x its width)' }),
+    S('Guides', 'gy', 'Y', 0, 100, 84, { unit: '%', rand: [8, 92], hint: 'Where the lines across sit down the frame (the middle of the set, x its height)' }),
+    S('Guides', 'gspace', 'Spacing', 1, 50, 12, { unit: '%', rand: [4, 30], hint: 'How far apart the lines stand (x the frame\'s width, or its height for the lines across)' }),
+    S('Guides', 'scatter', 'Scatter', 0, 100, 0, { unit: '%', rand: [0, 100], hint: 'How unevenly the lines are spaced (0: evenly; each seed scatters them its own way)' }),
+    S('Guides', 'gweight', 'Thickness', 0.3, 10, 1.1, { step: 0.1, rand: [0.6, 4], hint: 'How thick the lines are (thousandths of the frame\'s long side)' }),
+    S('Guides', 'dash', 'Dash', 1, 50, 6.3, { step: 0.1, rand: [2, 25], hint: 'How long each dash is (thousandths of the frame\'s long side)' }),
+    S('Guides', 'gap', 'Gap', 0, 50, 6.5, { step: 0.1, rand: [2, 25], hint: 'How long the gaps between the dashes are (0: solid lines)' }),
   ];
 
   const DEF = Object.fromEntries(PARAMS.map((d) => [d.key, d.def])); // the settings' defaults
@@ -145,11 +156,6 @@
                            //     so toward Grain 100 (a pure two-color grain at any size)
     wobble: 0.2,           // animation: the tilt swings up to twice this either way at Roll 1 (x the tilt) ...
     lag: 0.85,             // ... each coin this far (radians) behind the one behind it
-    guideX: [0.62, 0.86],  // Guides: the vertical line's place (x the width) ...
-    guideY: [0.6, 0.88],   // ... and the horizontal's (x the height)
-    dash: 0.0063,          // ... dashes this long ...
-    gap: 0.0065,           // ... with gaps this long ...
-    line: 0.0011,          // ... and this wide (x the long side)
     spare: 2.5,            // painting: the pixels spared round each coin's traced outline (for its smoothing and
                            //     the tracing's error)
   };
@@ -337,11 +343,24 @@
     const T8 = Q ? (clumped ? grainTiles().B8 : grainTiles().W8) : null;
     const gox = (hash(seed, 0x6b3, 1, 1) * TS) | 0, goy = (hash(seed, 0x6b3, 2, 1) * TS) | 0;
     const gRow = new Uint8Array(cw);
-    // the guides
-    const Lg = Math.max(W, H), guides = p.guides !== 'off';
-    const gX = lerp(K.guideX[0], K.guideX[1], hash(seed, 0x9d1, 1, 1)) * W, gY = lerp(K.guideY[0], K.guideY[1], hash(seed, 0x9d1, 2, 1)) * H;
-    const dash = K.dash * Lg, per = (K.dash + K.gap) * Lg, half = Math.max(K.line * Lg, 0.6 * ms) / 2;
+    // the guides: Down lines down the frame and Across lines across it, each set Spacing apart about its middle
+    // (X, Y), each line nudged by up to half the Spacing either way at Scatter 100 (the seed's own way), dashed
+    // (Gap 0: solid); lengths in thousandths of the frame's long side
+    const Lg = Math.max(W, H), nD = clamp(Math.round(num(p.down, DEF.down)), 0, 6), nA = clamp(Math.round(num(p.across, DEF.across)), 0, 6);
+    const gsp = clamp(num(p.gspace, DEF.gspace), 1, 50) / 100, sct = clamp01(num(p.scatter, DEF.scatter) / 100), guides = nD + nA > 0;
+    const at = (mid, i, n, axis) => mid + ((i - (n - 1) / 2) + sct * (hash(seed, 0x9d1, axis, i) - 0.5)) * gsp;
+    const GX = Array.from({ length: nD }, (_, i) => at(clamp(num(p.gx, DEF.gx), 0, 100) / 100, i, nD, 1) * W);
+    const GY = Array.from({ length: nA }, (_, i) => at(clamp(num(p.gy, DEF.gy), 0, 100) / 100, i, nA, 2) * H);
+    const dash = (clamp(num(p.dash, DEF.dash), 1, 50) / 1000) * Lg, per = dash + (clamp(num(p.gap, DEF.gap), 0, 50) / 1000) * Lg;
+    const half = Math.max((clamp(num(p.gweight, DEF.gweight), 0.3, 10) / 1000) * Lg, 0.6 * ms) / 2;
     const IG = INK[1];
+    // ... how much of each column the lines down cover, and which columns the lines across have a dash in
+    const colCov = new Float32Array(cw), hOn = new Uint8Array(cw);
+    for (let px = 0; px < cw; px++) {
+      const wx = mx + (px + 0.5) * ms;
+      for (const gx of GX) { const d = Math.abs(wx - gx); if (d < half + ms) colCov[px] = Math.max(colCov[px], clamp01(0.5 + (half - d) / ms)); }
+      hOn[px] = (((wx % per) + per) % per) < dash ? 1 : 0;
+    }
     // every coin's half-width of smoothing at its outline, in the face's circle (a pixel, over its narrow axis),
     // and the rows and stretches it can touch
     const live = [];
@@ -411,7 +430,10 @@
           acc[o + 3] = rem - k;
         }
       }
-      const onH = guides && Math.abs(wy - gY) < half + ms, py4 = py * cw * 4;
+      // the lines across on this row (how much of it each covers), and whether the lines down have a dash here
+      let covA = 0;
+      for (const gy of GY) { const d = Math.abs(wy - gy); if (d < half + ms) covA = Math.max(covA, clamp01(0.5 + (half - d) / ms)); }
+      const dashD = (((wy % per) + per) % per) < dash, py4 = py * cw * 4;
       for (let px = 0; px < cw; px++) {
         const o = px << 2, rem = acc[o + 3] < 0.003 ? 0 : acc[o + 3];
         let Rr = acc[o], Gg = acc[o + 1], Bb = acc[o + 2], A = 1;
@@ -421,10 +443,8 @@
         } else if (acc[o + 3] > 0) { const sc = 1 / (1 - acc[o + 3]); Rr *= sc; Gg *= sc; Bb *= sc; } // (a sliver left: the coins' color fills it)
         // the guides, over everything
         if (guides) {
-          const wx = mx + (px + 0.5) * ms;
-          let cov = 0;
-          if (Math.abs(wx - gX) < half + ms && (((wy % per) + per) % per) < dash) cov = clamp01(0.5 + (half - Math.abs(wx - gX)) / ms);
-          if (onH && (((wx % per) + per) % per) < dash) cov = Math.max(cov, clamp01(0.5 + (half - Math.abs(wy - gY)) / ms));
+          let cov = dashD ? colCov[px] : 0;
+          if (covA > cov && hOn[px]) cov = covA;
           if (cov > 0) {
             Rr += (IG[0] - Rr) * cov; Gg += (IG[1] - Gg) * cov; Bb += (IG[2] - Bb) * cov;
             if (transparent) A = A + (1 - A) * cov;
@@ -456,7 +476,7 @@
     animLabel: 'Roll',
     animHint: 'How much the coins rock as the roll moves toward you, a coin a loop (0: still)',
     defaults: {
-      palette: 'Flame', // the preset the style opens on (its card's colors)
+      palette: 'Sky', // the preset the style opens on (its card's colors)
       anim: { amount: 1, fps: 24, frames: 144 }, // a 6 s loop: the roll moves one coin
       fx: {},
     },
