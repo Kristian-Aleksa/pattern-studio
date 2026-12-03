@@ -109,7 +109,9 @@
 
   // Constants. Lengths are a share of R = sqrt(W x H) unless noted.
   const K = {
-    grid: 280,                    // the glow is worked out on a grid this many steps across R, then read between them
+    grid: 280,                    // the glow is worked out on a grid this many steps across R, then read between them ...
+    pvStep: 2.5,                  // ... in a preview at least this many px apart (a small one, a Home card, would otherwise
+                                  //     work out about one a pixel: the soft glow looks the same, at a fraction of the work)
     max: 48,                      // figures at most (the slider's end) ...
     pool: 160,                    // ... and the figures drawn, so a turned crowd (a bigger box) shows as many in the frame
     spread: 0.22,                 // figures stand up to this far past the frame's edges (share of its width / height)
@@ -305,8 +307,8 @@
   // fine on the canvas as at 100 %, and past the frame the crowd carries on: the world is laid out in tiles the
   // size of the crowd's box, the frame's own in its tile and every other tile a crowd of its own (a seed of its
   // own), all laid back to front together.
-  function glow(seed, p, W, H, t, amount, rgb, MP, transparent) {
-    const R = Math.sqrt(W * H), gc = R / K.grid, g = MP ? gc * MP.s : gc;
+  function glow(seed, p, W, H, t, amount, rgb, MP, transparent, minStep = 0) {
+    const R = Math.sqrt(W * H), gc = Math.max(R / K.grid, minStep), g = MP ? gc * MP.s : gc;
     const b = clamp01(p.blur / 100), hl = clamp01(p.halo / 100), rim = clamp01(p.rim / 100);
     const px = R / K.ref;                                       // px per reference px (824 x 618)
     const sc = px * (K.sig[0] + K.sig[1] * b);                  // the core's softness (sd, px)
@@ -513,7 +515,7 @@
   function paint({ ctx, W, H, seed, p, colors, t = 0, anim, preview = false, map, transparent = false }) {
     const amount = anim ? Math.max(0, anim.amount) : 0;
     const rgb = colors.map(PL.color.hexToRgb);
-    const { acc, AL, gw, g, mc } = glow(seed | 0, p, W, H, t, amount, rgb, map, transparent);
+    const { acc, AL, gw, g, mc } = glow(seed | 0, p, W, H, t, amount, rgb, map, transparent, preview && !map ? K.pvStep : 0);
     const CW = map ? map.cw : W, CH = map ? map.ch : H, ms = map ? map.s : 1, mx = map ? map.x0 : 0, my = map ? map.y0 : 0;
     if (preview) { if (!pvImg || pvImg.width !== CW || pvImg.height !== CH) pvImg = ctx.createImageData(CW, CH); }
     const img = preview ? pvImg : ctx.createImageData(CW, CH);

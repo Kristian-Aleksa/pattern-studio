@@ -109,7 +109,9 @@
     warpPow: 1.3,            // the push grows like Bend^warpPow
     zR: 1.5,                 // the field changes along a circle Amount x zR wide (lattice steps) as it sways Amount up and down
     zPow: 0,                 // the circle grows like 2^(octave x zPow) (0: every octave changes alike)
-    grid: 320,               // field samples across the width (read between them)
+    grid: 320,               // field samples across the width (read between them) ...
+    pvStep: 2.5,             // ... in a preview at least this many px apart (a small one, a Home card, would otherwise
+                             //     work out about one a pixel and rank them all: it looks the same, at a fraction of the work)
     ends: 0.32,              // the coldest and hottest bands cover (1 - ends) of a middle band's share
     grain: 0.24, grainPow: 1, // grain's reach at 100 % (a share of the whole range), growing like Grain^grainPow ...
     grainMix: 0.5,           // ... with a soft-edged spread: a uniform draw plus this much of a second one
@@ -157,8 +159,8 @@
   // Covers x0..x1, y0..y1 (px) every h px; the ranks come from the samples inside the frame.
   // hs (General's Rotation and Size): the grid's spacing x this (finer when zoomed in); ranks: even it out
   // as the frame's own samples do (default: from this grid's samples inside the frame)
-  function field(seed, p, W, H, t, amount, x0, x1, y0, y1, hs = 1, ranks = null) {
-    const h = (W / K.grid) * hs;
+  function field(seed, p, W, H, t, amount, x0, x1, y0, y1, hs = 1, ranks = null, minH = 0) {
+    const h = Math.max((W / K.grid) * hs, minH);
     const gx0 = Math.floor(x0 / h) * h, gy0 = Math.floor(y0 / h) * h;
     const gw = Math.ceil((x1 - gx0) / h) + 2, gh = Math.ceil((y1 - gy0) / h) + 2;
     const F = new Float32Array(gw * gh);
@@ -369,7 +371,7 @@
       xmin = Math.min(xmin, b.xc + b.dx + (xa - b.xc) * b.k - 2); xmax = Math.max(xmax, b.xc + b.dx + (xb - b.xc) * b.k + 2);
     }
     let fd;
-    if (!map) fd = field(seed, p, W, H, t, amount, xmin - 2, xmax + 2, ymin - 2, ymax + 2);
+    if (!map) fd = field(seed, p, W, H, t, amount, xmin - 2, xmax + 2, ymin - 2, ymax + 2, 1, null, preview ? K.pvStep : 0);
     else {
       // evened out as the frame's own samples are (the frame at 100 %, this frame of the loop)
       const ranks = field(seed, p, W, H, t, amount, -2, W + 2, -2, H + 2).ranks;

@@ -101,7 +101,9 @@
   // Constants. Field lengths are in lattice steps; the frame's short side holds base x Scale / 100 of them.
   const K = {
     base: 1.7,                  // lattice steps across the short side at Scale 100
-    grid: 230,                  // field samples across the short side (read between them)
+    grid: 230,                  // field samples across the short side (read between them) ...
+    pvStep: 2.5,                // ... in a preview at least this many px apart (a small one, a Home card, would otherwise
+                                //     work out about one per pixel: the soft clouds look the same, at a fraction of the work)
     oct: 4, gain: 0.45,         // the clouds: octaves and each one's weight against the one before
     warp: [0, 0.8], warpF: 1.0, warpPow: 1, // Churn 100: how far the fields are pushed, by a field of this frequency ...
     warpOct: 3, warpGain: 0.7,  // ... summed over this many octaves
@@ -169,8 +171,8 @@
   /* ---- the field on a grid: each sample's mixed colour (sRGB 0..255) --------------------------- */
   // M (General's Rotation and Size): the canvas (cw x ch) and the part of the world it shows; the grid is
   // as fine on the canvas as at 100 %, so zoomed in the clouds are read again at full detail.
-  function field(seed, p, W, H, t, amount, labs, M, transparent) {
-    const n = labs.length, S0 = Math.min(W, H), g = S0 / K.grid;
+  function field(seed, p, W, H, t, amount, labs, M, transparent, minStep = 0) {
+    const n = labs.length, S0 = Math.min(W, H), g = Math.max(S0 / K.grid, minStep);
     const cw = M ? M.cw : W, ch = M ? M.ch : H, mx = M ? M.x0 : 0, my = M ? M.y0 : 0, ms = M ? M.s : 1;
     const gw = Math.ceil(cw / g) + 2, gh = Math.ceil(ch / g) + 2;
     const zoom = K.base * clamp(p.scale, 50, 200) / 100;          // lattice steps per short side
@@ -250,7 +252,7 @@
   function paint({ ctx, W, H, seed, p, colors, t = 0, anim, preview = false, map, transparent = false }) {
     const amount = anim ? Math.max(0, anim.amount) : 0;
     const labs = colors.map((c) => rgbToLab(PL.color.hexToRgb(c)));
-    const { out, AL, gw, g, style } = field(seed | 0, p, W, H, t, amount, labs, map, transparent);
+    const { out, AL, gw, g, style } = field(seed | 0, p, W, H, t, amount, labs, map, transparent, preview ? K.pvStep : 0);
     const cw = map ? map.cw : W, ch = map ? map.ch : H; // the canvas (with map: the part of the world it shows)
     if (preview) { if (!pvImg || pvImg.width !== cw || pvImg.height !== ch) pvImg = ctx.createImageData(cw, ch); }
     const img = preview ? pvImg : ctx.createImageData(cw, ch);

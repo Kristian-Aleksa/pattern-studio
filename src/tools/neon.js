@@ -97,23 +97,23 @@
 
   const S = (section, key, label, min, max, def, extra = {}) => ({ section, key, label, type: 'range', min, max, def, step: 1, ...extra });
   const PARAMS = [
-    S('Islands', 'islands', 'Islands', 1, 8, 4, { rand: [2, 6], hint: 'How many islands of heat there are' }),
-    S('Islands', 'lobes', 'Lobes', 1, 6, 3, { rand: [2, 5], hint: 'How many blobs the biggest island is made of (the others, up to as many)' }),
-    S('Islands', 'size', 'Size', 4, 40, 18, { unit: '%', rand: [11, 24], hint: 'How big a blob is (its edge\'s radius, x the frame\'s size)' }),
-    S('Islands', 'spread', 'Spread', 0, 200, 100, { unit: '%', rand: [55, 140], hint: 'How far apart an island\'s blobs sit: near, and they melt into one; far, and they part' }),
+    S('Islands', 'islands', 'Islands', 1, 8, 5, { rand: [2, 6], hint: 'How many islands of heat there are' }),
+    S('Islands', 'lobes', 'Lobes', 1, 6, 5, { rand: [2, 5], hint: 'How many blobs the biggest island is made of (the others, up to as many)' }),
+    S('Islands', 'size', 'Size', 4, 40, 19, { unit: '%', rand: [11, 24], hint: 'How big a blob is (its edge\'s radius, x the frame\'s size)' }),
+    S('Islands', 'spread', 'Spread', 0, 200, 67, { unit: '%', rand: [55, 140], hint: 'How far apart an island\'s blobs sit: near, and they melt into one; far, and they part' }),
     S('Bands', 'bands', 'Bands', 1, 8, 3, { rand: [2, 5], hint: 'How many bands of color each island shows, from its edge in' }),
-    S('Bands', 'width', 'Width', 5, 100, 28, { unit: '%', rand: [16, 42], hint: 'How wide the outer band is (x a blob\'s radius): narrow, and the islands show their inner bands sooner' }),
-    S('Bands', 'taper', 'Taper', 0, 100, 75, { unit: '%', rand: [0, 90], hint: 'How much wider each band is than the one outside it' }),
-    S('Bands', 'depth', 'Depth', 0, 100, 60, { unit: '%', rand: [0, 85], hint: 'How much further each island\'s middle goes the way its bands go: darker where they darken inward, lighter where they lighten' }),
-    S('Bands', 'soft', 'Softness', 0, 100, 35, { unit: '%', rand: [12, 80], hint: 'How gently one band gives way to the next' }),
-    S('Bands', 'rim', 'Rim', 0, 100, 95, { unit: '%', rand: [0, 100], hint: 'How bright the line where two bands meet glows' }),
-    S('Bands', 'seams', 'Seams', 0, 100, 45, { unit: '%', rand: [0, 100], hint: 'How strongly each blob\'s own rims glow on through the shapes it melts into' }),
-    S('Bands', 'glow', 'Glow', 0, 100, 30, { unit: '%', rand: [15, 70], hint: 'How wide the dark halo round each island is' }),
-    S('Bands', 'shift', 'Shift', 0, 12, 3, { rand: [1, 4], hint: 'How many colors on each island\'s bands start from the island before it (0: every island alike)' }),
-    S('Labels', 'labels', 'Labels', 0, 40, 12, { rand: [0, 24], hint: 'How many four-figure readouts lie over the heat (0: none)' }),
-    S('Labels', 'dots', 'Dots', 0, 100, 35, { unit: '%', rand: [10, 60], hint: 'How many of the readouts sit under a data point' }),
-    S('Labels', 'text', 'Text', 40, 300, 100, { unit: '%', rand: [70, 150], hint: 'How big the readouts are' }),
-    S('Finish', 'grain', 'Grain', 0, 100, 45, { unit: '%', rand: [20, 70], hint: 'How strong the grain over the color is (never on the black)' }),
+    S('Bands', 'width', 'Width', 5, 100, 17, { unit: '%', rand: [16, 42], hint: 'How wide the outer band is (x a blob\'s radius): narrow, and the islands show their inner bands sooner' }),
+    S('Bands', 'taper', 'Taper', 0, 100, 71, { unit: '%', rand: [0, 90], hint: 'How much wider each band is than the one outside it' }),
+    S('Bands', 'depth', 'Depth', 0, 100, 5, { unit: '%', rand: [0, 85], hint: 'How much further each island\'s middle goes the way its bands go: darker where they darken inward, lighter where they lighten' }),
+    S('Bands', 'soft', 'Softness', 0, 100, 30, { unit: '%', rand: [12, 80], hint: 'How gently one band gives way to the next' }),
+    S('Bands', 'rim', 'Rim', 0, 100, 91, { unit: '%', rand: [0, 100], hint: 'How bright the line where two bands meet glows' }),
+    S('Bands', 'seams', 'Seams', 0, 100, 66, { unit: '%', rand: [0, 100], hint: 'How strongly each blob\'s own rims glow on through the shapes it melts into' }),
+    S('Bands', 'glow', 'Glow', 0, 100, 17, { unit: '%', rand: [15, 70], hint: 'How wide the dark halo round each island is' }),
+    S('Bands', 'shift', 'Shift', 0, 12, 4, { rand: [1, 4], hint: 'How many colors on each island\'s bands start from the island before it (0: every island alike)' }),
+    S('Labels', 'labels', 'Labels', 0, 40, 20, { rand: [0, 24], hint: 'How many four-figure readouts lie over the heat (0: none)' }),
+    S('Labels', 'dots', 'Dots', 0, 100, 56, { unit: '%', rand: [10, 60], hint: 'How many of the readouts sit under a data point' }),
+    S('Labels', 'text', 'Text', 40, 300, 76, { unit: '%', rand: [70, 150], hint: 'How big the readouts are' }),
+    S('Finish', 'grain', 'Grain', 0, 100, 61, { unit: '%', rand: [20, 70], hint: 'How strong the grain over the color is (never on the black)' }),
   ];
   const DEF = Object.fromEntries(PARAMS.map((d) => [d.key, d.def]));
 
@@ -134,9 +134,12 @@
     rimIn: 0.64,           // ... each one in this much narrower ...
     rimMax: 1,             // ... and this strong at Rim 100 %
     core: 0.2,             // the innermost band keeps this much of a blob's radius at least, however many bands
+    seamMin: 1.2,          // a seam is never thinner than this many cells of the heat grid (it would break up)
     lut: 4096,             // the bands' color tables: this many steps of heat, up to fmax (any more: the core)
     fmax: 1.1,
-    grid: 3,               // the heat is worked out every this many pixels (at 1080 px; the same share at any size)
+    grid: 3,               // the heat is worked out every this many pixels (at 1080 px; the same share at any size) ...
+    pvGrid: 3,             // ... in a preview every this many at least (a small one, a Home card, would otherwise work out
+                           //     the heat at every pixel; the seams there are as wide as the grid needs)
     // the labels
     font: 0.0115,          // their size at Text 100 % (x the frame's size) ...
     track: 0.34,           // ... their letters this far apart (x the size)
@@ -363,30 +366,34 @@
       ramps.push(R);
     }
     // the heat, worked out on a grid (every gs pixels) and read between its points; and the seams: where a blob's own
-    // rims run inside the merged shapes (their strength, which rim and whose)
-    const gs = Math.max(1, Math.round((K.grid * Math.max(W, H)) / 1080 / ms)) | 0;
+    // rims run inside the merged shapes (how strong; a seam takes the colors of the shape's own rims at the depth where it
+    // runs, in the islands' colors there, so it never brings in a color that is not there already)
+    const gs = Math.max(preview ? K.pvGrid : 1, Math.round((K.grid * Math.max(W, H)) / 1080 / ms)) | 0;
     const gw = Math.ceil(cw / gs) + 2, gh = Math.ceil(ch / gs) + 2, NG = gw * gh;
     const F = new Float32Array(NG), Fi = new Float32Array(NG * nI);
     const seamA = (clamp(num(p.seams, DEF.seams), 0, 100) / 100) * rimA, doSeam = seamA > 0 && nB > 1;
-    const Sx = doSeam ? new Float32Array(NG) : null, Sk = doSeam ? new Uint8Array(NG) : null, Sj = doSeam ? new Uint8Array(NG) : null;
-    const iRw = D.map((_, b) => 1 / (rimW * Math.pow(K.rimIn, Math.max(0, b - 1)))), dlMin = nB > 1 ? D[1] - 3 / iRw[1] : 1;
+    const Sx = doSeam ? new Float32Array(NG) : null, SC = doSeam ? new Float32Array(NG * 3) : null;
+    const iRw = D.map((_, b) => 1 / (rimW * Math.pow(K.rimIn, Math.max(0, b - 1))));
     const ex = new Float32Array(gw); // (a bell is the product of one across and one down: worked out once a row, once a column)
     for (const b of now) {
-      const R = K.reach * b.s, i2s = 1 / (2 * b.s * b.s), is = 1 / (b.s * RHO_E), dIn = Math.max(0, 1 - dlMin) * RHO_E * b.s, d2In = dIn * dIn;
+      const R = K.reach * b.s, i2s = 1 / (2 * b.s * b.s), is = 1 / (b.s * RHO_E);
+      // (its seams no thinner than the grid can carry: K.seamMin cells of it, as wide a share of the frame at any size)
+      const wMin = K.seamMin * Math.max((K.grid * Math.max(W, H)) / 1080, preview ? gs * ms : 0) * is, iRb = iRw.map((v) => Math.min(v, 1 / wMin));
+      const dIn = Math.max(0, 1 - (nB > 1 ? D[1] - 3 / iRb[1] : 1)) * RHO_E * b.s, d2In = dIn * dIn;
       const a0 = Math.max(0, Math.floor(((b.x - R - mx) / ms - 0.5) / gs)), a1 = Math.min(gw - 1, Math.ceil(((b.x + R - mx) / ms - 0.5) / gs));
       const c0 = Math.max(0, Math.floor(((b.y - R - my) / ms - 0.5) / gs)), c1 = Math.min(gh - 1, Math.ceil(((b.y + R - my) / ms - 0.5) / gs));
       for (let a = a0; a <= a1; a++) { const dx = mx + (a * gs + 0.5) * ms - b.x; ex[a] = Math.exp(-dx * dx * i2s); }
       for (let c = c0; c <= c1; c++) {
         const dy = my + (c * gs + 0.5) * ms - b.y, dy2 = dy * dy, ey = Math.exp(-dy2 * i2s), row = c * gw;
-        for (let a = a0; a <= a1; a++) { const e = ey * ex[a], q = row + a; F[q] += e; Fi[q * nI + b.j] += e; }
+        for (let a = a0, u = (row + a0) * nI + b.j; a <= a1; a++, u += nI) Fi[u] += ey * ex[a]; // (the islands' heat; the sum after)
         if (doSeam && dy2 < d2In) { // inside its edge: this blob's own depth here, and how near it is to one of its rims
           const hw = Math.sqrt(d2In - dy2);
           const s0 = Math.max(a0, Math.ceil(((b.x - hw - mx) / ms - 0.5) / gs)), s1 = Math.min(a1, Math.floor(((b.x + hw - mx) / ms - 0.5) / gs));
           for (let a = s0; a <= s1; a++) {
             const dx = mx + (a * gs + 0.5) * ms - b.x, dl = 1 - Math.sqrt(dx * dx + dy2) * is, q = row + a;
             for (let kk = 1; kk < nB; kk++) {
-              const z = (dl - D[kk]) * iRw[kk];
-              if (z > -3 && z < 3) { const w = Math.exp(-0.5 * z * z); if (w > Sx[q]) { Sx[q] = w; Sk[q] = kk; Sj[q] = b.j; } }
+              const z = (dl - D[kk]) * iRb[kk];
+              if (z > -3 && z < 3) { const w = Math.exp(-0.5 * z * z); if (w > Sx[q]) Sx[q] = w; }
             }
           }
         }
@@ -411,31 +418,56 @@
     // below this heat every island's table still prints the bare ground, so it does not matter whose heat it is
     const kLow = tabs.reduce((lo, T) => { let k = 1; while (k < NL && T[k * 6] === T[0] && T[k * 6 + 1] === T[1] && T[k * 6 + 2] === T[2] && T[k * 6 + 3] === T[3]) k++; return Math.min(lo, k); }, NL);
     const fLow = (kLow - 0.5) / ((NL - 1) / K.fmax);
-    // each grid point: the island that has (all but a trace of) its heat (-1: islands share it; -2: too little to show);
-    // then each cell:
-    // the one island its four corners belong to (-1: islands meet there), and whether a seam shows in it over the rims
-    // the bands have anyway
-    const own = new Int8Array(NG), pure = new Int8Array(NG), seamy = doSeam ? new Uint8Array(NG) : null, kA0 = (NL - 1) / K.fmax, R0 = ramps[0];
+    // each grid point: the island that has (all but a trace of) its heat (-1: islands share it; -2: too little to show)
+    // and which islands have any of it (a bit each); then each cell: the one island its four corners belong to (-1:
+    // islands meet there, and which), and whether a seam shows in it over the rims the bands have anyway
+    const own = new Int8Array(NG), bits = new Uint8Array(NG), pure = new Int8Array(NG), mask = new Uint8Array(NG), kA0 = (NL - 1) / K.fmax, R0 = ramps[0];
     for (let q = 0; q < NG; q++) {
-      const f = F[q];
-      if (f < fLow) { own[q] = -2; continue; }
-      let best = 0, bv = Fi[q * nI];
-      for (let j = 1; j < nI; j++) { const v = Fi[q * nI + j]; if (v > bv) { bv = v; best = j; } }
-      own[q] = bv >= 0.995 * f ? best : -1;
+      const q0 = q * nI;
+      let f = 0;
+      for (let j = 0; j < nI; j++) f += Fi[q0 + j];
+      F[q] = f;
+      let best = 0, bv = Fi[q0], bt = 0;
+      for (let j = 0; j < nI; j++) { const v = Fi[q0 + j]; if (v > 1e-4 * f) bt |= 1 << j; if (v > bv) { bv = v; best = j; } }
+      bits[q] = bt;
+      own[q] = f < fLow ? -2 : bv >= 0.995 * f ? best : -1;
     }
     const meet = (w, o) => (o === -2 ? w : w === -2 ? o : w === o ? w : -1);
-    const seamAt = (q) => Sx[q] > 0.02 && seamA * Sx[q] - R0[Math.min(NL - 1, Math.max(0, (F[q] * kA0 + 0.5) | 0)) * 5 + 4] > 0.004;
+    const seamy = doSeam ? new Uint8Array(NG) : null, need = doSeam ? new Uint8Array(NG) : null;
+    const exN = doSeam ? new Float32Array(NG) : null, twN = doSeam ? new Float32Array(NG) : null;
+    if (doSeam) for (let q = 0; q < NG; q++) { exN[q] = seamA * Sx[q]; twN[q] = R0[Math.min(NL - 1, Math.max(0, (F[q] * kA0 + 0.5) | 0)) * 5 + 4]; }
     for (let c = 0; c < gh - 1; c++) for (let a = 0; a < gw - 1; a++) {
       const q = c * gw + a, who = meet(meet(meet(own[q], own[q + 1]), own[q + gw]), own[q + gw + 1]);
       pure[q] = who === -2 ? 0 : who;
-      if (doSeam) seamy[q] = seamAt(q) || seamAt(q + 1) || seamAt(q + gw) || seamAt(q + gw + 1) ? 1 : 0;
+      if (who === -1) mask[q] = bits[q] | bits[q + 1] | bits[q + gw] | bits[q + gw + 1];
+      if (doSeam) { // (a seam shows in a cell unless it is too faint everywhere in it, or the bands' own rims are brighter)
+        const ex = Math.max(exN[q], exN[q + 1], exN[q + gw], exN[q + gw + 1]), tw = Math.min(twN[q], twN[q + 1], twN[q + gw], twN[q + gw + 1]);
+        if (ex > 0.003 && ex > tw + 0.002) { seamy[q] = 1; need[q] = need[q + 1] = need[q + gw] = need[q + gw + 1] = 1; }
+      }
+    }
+    if (doSeam) { // the seam's color where one shows: the rims nearest the depth there, in the islands' colors there (x its strength)
+      const gk = new Float32Array(nB), hw = D.map((d, b) => (b ? 0.5 * Math.max(1e-3, d - D[b - 1]) : 1));
+      for (let q = 0; q < NG; q++) {
+        if (!need[q] || Sx[q] <= 0 || F[q] <= 0) continue;
+        const dl = depthOf(F[q]);
+        let tot = 0;
+        for (let kk = 1; kk < nB; kk++) { const z = (dl - D[kk]) / hw[kk]; gk[kk] = Math.exp(-0.5 * z * z) + 1e-9; tot += gk[kk]; }
+        let r = 0, g = 0, bl = 0;
+        for (let j = 0; j < nI; j++) {
+          const lj = Fi[q * nI + j] / F[q];
+          if (lj <= 1e-4) continue;
+          for (let kk = 1; kk < nB; kk++) { const w = (lj * gk[kk]) / tot, cc = seamCol[j][kk]; r += w * cc[0]; g += w * cc[1]; bl += w * cc[2]; }
+        }
+        const q3 = q * 3, s_ = Sx[q];
+        SC[q3] = r * s_; SC[q3 + 1] = g * s_; SC[q3 + 2] = bl * s_;
+      }
     }
     if (preview) { if (!pvImg || pvImg.width !== cw || pvImg.height !== ch) pvImg = ctx.createImageData(cw, ch); }
     const img = preview ? pvImg : ctx.createImageData(cw, ch);
     const d8 = img.data;
     const ga = (clamp(num(p.grain, DEF.grain), 0, 100) / 100) * K.grainAmp, T8 = ga > 0 ? grainTile() : null;
     const gox = (hash(seed, 0x6b3, 1, 1) * TS) | 0, goy = (hash(seed, 0x6b3, 2, 1) * TS) | 0;
-    const lam = new Float32Array(nI), Fr = new Float32Array(gw), Sr = doSeam ? new Float32Array(gw) : null;
+    const Fr = new Float32Array(gw), act = new Int8Array(nI), L0 = new Float32Array(nI), L1 = new Float32Array(nI);
     const kA = (NL - 1) / K.fmax, top = NL - 1, gk = ga / 255, i255 = 1 / 255;
     const P32 = new Uint32Array(d8.buffer, d8.byteOffset, d8.length >> 2);
     const packs = tabs.map((T) => { const P = new Uint32Array(NL); for (let k = 0; k < NL; k++) P[k] = (T[k * 6 + 3] << 24 | T[k * 6 + 2] << 16 | T[k * 6 + 1] << 8 | T[k * 6]) >>> 0; return P; });
@@ -445,7 +477,6 @@
     for (let py = 0; py < ch; py++) {
       const c = (py / gs) | 0, fy = (py - c * gs) / gs, grow = T8 ? ((py + goy) & TM) * TS : 0, r0 = c * gw, r1 = r0 + gw;
       for (let a = 0; a < gw; a++) Fr[a] = F[r0 + a] + (F[r1 + a] - F[r0 + a]) * fy; // the heat down this row's grid columns
-      if (doSeam) for (let a = 0; a < gw; a++) Sr[a] = Sx[r0 + a] + (Sx[r1 + a] - Sx[r0 + a]) * fy;
       let px = 0, o = py * cw;
       for (let a = 0; px < cw; a++) {
         const q = r0 + a, who = pure[q], fA = Fr[a], dF = (Fr[a + 1] - fA) / gs, end = Math.min(cw, px + gs), sm = doSeam && seamy[q] === 1;
@@ -462,36 +493,49 @@
           }
           continue;
         }
-        // islands meet here, or a seam runs through: worked out pixel by pixel
-        const sA = sm ? Sr[a] : 0, dS = sm ? (Sr[a + 1] - sA) / gs : 0;
-        let sv = sA;
-        for (; px < end; px++, o++, f += dF, sv += dS) {
+        // islands meet here, or a seam runs through: worked out pixel by pixel. Down this row of the cell: the heat of
+        // each island that has any here, at its left and right side; the seam's strength and color likewise
+        let na = 0;
+        if (who < 0) for (let j = 0, mm = mask[q]; mm; j++, mm >>= 1) {
+          if (!(mm & 1)) continue;
+          const u = q * nI + j, v = (q + gw) * nI + j;
+          act[na] = j; L0[na] = Fi[u] + (Fi[v] - Fi[u]) * fy; L1[na] = Fi[u + nI] + (Fi[v + nI] - Fi[u + nI]) * fy; na++;
+        }
+        let sv = 0, dS = 0, pR = 0, pG = 0, pB = 0, dR = 0, dG = 0, dB = 0;
+        if (sm) {
+          const q3 = q * 3, w3 = q3 + gw * 3, s0 = Sx[q] + (Sx[q + gw] - Sx[q]) * fy, s1 = Sx[q + 1] + (Sx[q + gw + 1] - Sx[q + 1]) * fy;
+          sv = s0; dS = (s1 - s0) / gs;
+          pR = SC[q3] + (SC[w3] - SC[q3]) * fy; pG = SC[q3 + 1] + (SC[w3 + 1] - SC[q3 + 1]) * fy; pB = SC[q3 + 2] + (SC[w3 + 2] - SC[q3 + 2]) * fy;
+          dR = (SC[q3 + 3] + (SC[w3 + 3] - SC[q3 + 3]) * fy - pR) / gs; dG = (SC[q3 + 4] + (SC[w3 + 4] - SC[q3 + 4]) * fy - pG) / gs; dB = (SC[q3 + 5] + (SC[w3 + 5] - SC[q3 + 5]) * fy - pB) / gs;
+        }
+        for (; px < end; px++, o++, f += dF, sv += dS, pR += dR, pG += dG, pB += dB) {
           let k = (f * kA + 0.5) | 0; if (k > top) k = top; else if (k < 0) k = 0;
-          const i = k * 6, fx = (px - a * gs) / gs;
+          const i = k * 6;
           let r, g, bl, A, m, rw;
           if (who >= 0) { const T = tabs[who]; r = T[i]; g = T[i + 1]; bl = T[i + 2]; A = T[i + 3]; m = T[i + 4]; rw = T[i + 5]; }
           else { // the islands' colors blend, each by its share of the heat
-            const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
+            const fx = (px - a * gs) / gs;
             let tot = 0;
-            for (let j = 0; j < nI; j++) { const v = Fi[q * nI + j] * w00 + Fi[(q + 1) * nI + j] * w10 + Fi[(q + gw) * nI + j] * w01 + Fi[(q + gw + 1) * nI + j] * w11; lam[j] = v; tot += v; }
+            for (let t = 0; t < na; t++) tot += L0[t] + (L1[t] - L0[t]) * fx;
             r = 0; g = 0; bl = 0; A = 0; m = 0; rw = 0;
-            for (let j = 0; j < nI; j++) {
-              const wj = tot > 1e-12 ? lam[j] / tot : j === 0 ? 1 : 0;
-              if (wj <= 0) continue;
-              const T = tabs[j];
-              r += wj * T[i]; g += wj * T[i + 1]; bl += wj * T[i + 2]; A += wj * T[i + 3]; m += wj * T[i + 4]; rw += wj * T[i + 5];
-            }
+            if (tot > 1e-12) {
+              const it = 1 / tot;
+              for (let t = 0; t < na; t++) {
+                const wj = (L0[t] + (L1[t] - L0[t]) * fx) * it, T = tabs[act[t]];
+                r += wj * T[i]; g += wj * T[i + 1]; bl += wj * T[i + 2]; A += wj * T[i + 3]; m += wj * T[i + 4]; rw += wj * T[i + 5];
+              }
+            } else { const T = tabs[0]; r = T[i]; g = T[i + 1]; bl = T[i + 2]; A = T[i + 3]; m = T[i + 4]; rw = T[i + 5]; }
           }
-          if (sv > 0.01) { // a seam: the rim of one of the blobs, glowing through the merged shape (what the rims lay on already, less)
+          if (sv > 1e-6) { // a seam: the rims of the blobs, glowing through the merged shape (what the rims lay on already, less)
             const ex = seamA * sv, w0 = rw * i255;
             if (ex > w0) {
-              const qn = (fy < 0.5 ? q : q + gw) + (fx < 0.5 ? 0 : 1), sc = seamCol[Sj[qn]][Sk[qn]] || seamCol[0][1], tt2 = (ex - w0) / (1 - w0 + 1e-6);
-              r += (sc[0] - r) * tt2; g += (sc[1] - g) * tt2; bl += (sc[2] - bl) * tt2;
+              const tt2 = (ex - w0) / (1 - w0 + 1e-6), iv = 1 / sv;
+              r += (pR * iv - r) * tt2; g += (pG * iv - g) * tt2; bl += (pB * iv - bl) * tt2;
             }
           }
           if (T8 && m > 0) { const n = T8[grow + ((px + gox) & TM)] * gk * m; r += n; g += n; bl += n; }
-          const o4 = o << 2;
-          d8[o4] = r; d8[o4 + 1] = g; d8[o4 + 2] = bl; d8[o4 + 3] = A;
+          r = r <= 0 ? 0 : r >= 255 ? 255 : (r + 0.5) | 0; g = g <= 0 ? 0 : g >= 255 ? 255 : (g + 0.5) | 0; bl = bl <= 0 ? 0 : bl >= 255 ? 255 : (bl + 0.5) | 0;
+          P32[o] = ((((A + 0.5) | 0) << 24) | (bl << 16) | (g << 8) | r) >>> 0;
         }
       }
     }
@@ -542,7 +586,7 @@
     animLabel: 'Drift',
     animHint: 'How far the islands drift and their blobs sway and swell, melting together and parting (0: still)',
     defaults: {
-      palette: 'Neon', // the preset the style opens on (its card's colors)
+      palette: 'Heat', // the preset the style opens on (its card's colors)
       anim: { amount: 1, fps: 24, frames: 192 }, // an 8 s loop
       fx: {},
     },

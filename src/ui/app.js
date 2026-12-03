@@ -108,7 +108,7 @@ PL.app = (() => {
   const SIZES = [1080, 1600, 2048, 3000, 4096];
   const MAX_AREA = 16777216; // Safari's canvas limit (4096 x 4096)
   const OUTPUT_DEFAULTS = { ratio: '1:1', size: 2048, cw: 1584, ch: 396, render: 'smooth', transparent: false, videoSize: 1080, loops: 3 };
-  const FIRST_SEEDS = { sonar: 642061, culture: 9, cipher: 5, dahlia: 7, coral: 3, whorl: 13, splice: 31, filament: 24, stipple: 654102, rise: 1, prism: 103116, motley: 386649, warp: 1, stitch: 25, quilt: 12, modular: 414828, husk: 2, mist: 3, atlas: 1420, strand: 8, sear: 20, crowd: 10, aura: 2, cobble: 5, brush: 153043, topographic: 14, vein: 9, station: 29, fuzz: 25, flow: 818223, static: 2, tone: 8, coin: 62, terrain: 13, neon: 1 };
+  const FIRST_SEEDS = { sonar: 642061, culture: 9, cipher: 5, dahlia: 7, coral: 3, whorl: 13, splice: 31, filament: 24, stipple: 654102, rise: 1, prism: 103116, motley: 386649, warp: 1, stitch: 25, quilt: 12, modular: 414828, husk: 2, mist: 3, atlas: 1420, strand: 8, sear: 20, crowd: 10, aura: 2, cobble: 5, brush: 153043, topographic: 14, vein: 9, station: 29, fuzz: 25, flow: 818223, static: 2, tone: 8, coin: 62, terrain: 13, neon: 218946, figure: 12 };
   const firstSeed = (id) => FIRST_SEEDS[id] || 1; // the seed of each tool's default look
   // the frame of its loop each tool's default look shows (on its card, and when it opens): frame 1, unless the
   // tool names another (defaults.frame), within the loop of st (the look)
@@ -2150,6 +2150,7 @@ PL.app = (() => {
   /* ------------------------------------------------------------ home page */
   let cardAnims = [];
   function stopCardAnimations() {
+    cancelAnimationFrame(firstJob);
     cardAnims.forEach((a) => a.stop());
     cardAnims = [];
     stopMovingCards();
@@ -2161,12 +2162,23 @@ PL.app = (() => {
   // no button: there the cards on screen always play on their own. The choice holds while you move between
   // Home and the styles (nothing is stored).
   let playAll = false, moving = null, homeCards = [];
-  const PLAY_BUDGET_MS = 8;
-  // One timer draws the cards in view (cards scrolled away rest): each screen refresh it draws the ones due a
-  // new frame, taking turns, for at most a few milliseconds, so scrolling stays smooth (a heavy style skips
-  // frames instead). Each card's frame comes from the time and its own fps.
+  // How the previews share the page's time: each screen refresh draws the cards due for at most PLAY_BUDGET_MS
+  // (on phones and tablets one card a refresh), and all of them together take at most PLAY_LOAD of the time (a
+  // card that takes long to draw waits in proportion, shared with the other cards in view).
+  const PLAY_BUDGET_MS = 8, PLAY_LOAD = { computer: 0.6, phone: 0.3 };
+  // While a phone's page scrolls (and this long after), the previews wait, so scrolling stays smooth.
+  const SCROLL_REST_MS = 180;
+  let scrolledAt = -1e9;
+  const scrolled = () => { scrolledAt = performance.now(); };
+  document.addEventListener('scroll', scrolled, { passive: true, capture: true });
+  document.addEventListener('touchmove', scrolled, { passive: true, capture: true });
+  // One timer draws the cards in view (cards scrolled away rest). A card draws a new frame when one is due (each
+  // card's frame comes from the time and its own fps, so its motion keeps its speed), but never sooner than its
+  // drawing time allows within the previews' share of the time: a heavy style steps through its loop in bigger
+  // strides, evenly, instead of stalling the page. The cards due take turns.
   function moveCards(items) {
     stopMovingCards();
+    const phone = NO_HOVER, load = phone ? PLAY_LOAD.phone : PLAY_LOAD.computer;
     const inView = new Set();
     let obs = null;
     if (typeof IntersectionObserver === 'undefined') items.forEach((x) => inView.add(x));
@@ -2177,32 +2189,65 @@ PL.app = (() => {
           const x = byCard.get(e.target);
           if (x && e.isIntersecting) inView.add(x); else if (x) inView.delete(x);
         }
-      }, { rootMargin: '25% 0px' });
+      }, { rootMargin: phone ? '0px' : '25% 0px' });
       items.forEach((x) => obs.observe(x.card));
     }
     items.forEach((x) => x.card.classList.add('playing'));
     const t0 = performance.now();
     let turn = 0, raf = 0;
     const tick = (now) => {
-      const due = [...inView].filter((x) => !x.card.hidden);
-      const until = performance.now() + PLAY_BUDGET_MS;
+      raf = requestAnimationFrame(tick);
+      if (phone && now - scrolledAt < SCROLL_REST_MS) return; // (scrolling: wait)
+      const due = [...inView].filter((x) => !x.card.hidden && now >= (x.nextAt || 0));
+      if (!due.length) return;
+      const shown = inView.size, until = performance.now() + (phone ? 0 : PLAY_BUDGET_MS);
       for (let k = 0; k < due.length; k++) {
         if (k && performance.now() > until) break;
         const x = due[(turn + k) % due.length];
         const f = ((x.start | 0) + Math.floor((Math.max(0, now - t0) / 1000) * Math.max(1, x.st.anim.fps || 12))) % Math.max(1, x.st.anim.frames | 0);
-        if (f !== x.frame) { x.draw(f); x.frame = f; }
+        if (f === x.frame) continue;
+        const a = performance.now();
+        x.draw(f); x.frame = f;
+        const c = performance.now() - a;
+        x.cost = x.cost ? x.cost * 0.7 + c * 0.3 : c;
+        x.nextAt = now + (x.cost * shown) / load;
       }
-      turn = due.length ? (turn + 1) % due.length : 0;
-      raf = requestAnimationFrame(tick);
+      turn = (turn + 1) % due.length;
     };
     raf = requestAnimationFrame(tick);
     moving = {
       stop() {
         cancelAnimationFrame(raf);
         if (obs) obs.disconnect();
-        items.forEach((x) => { x.card.classList.remove('playing'); if (x.frame !== (x.start | 0)) { x.frame = x.start | 0; x.draw(x.frame); } });
+        items.forEach((x) => { x.card.classList.remove('playing'); x.nextAt = 0; if (x.frame >= 0 && x.frame !== (x.start | 0)) { x.frame = x.start | 0; x.draw(x.frame); } });
       },
     };
+  }
+  // The cards' first frames: the ones on screen first, then the rest a few each screen refresh (for at most a
+  // few milliseconds), so Home shows and scrolls at once.
+  let firstJob = 0;
+  function drawFirstFrames(items) {
+    cancelAnimationFrame(firstJob);
+    const vh = window.innerHeight || 800;
+    const queue = items.map((x) => { const r = x.card.getBoundingClientRect(); return { x, d: r.bottom < 0 ? -r.bottom : r.top > vh ? r.top - vh : 0 }; })
+      .sort((a, b) => a.d - b.d).map((o) => o.x);
+    let k = 0;
+    const step = () => {
+      const until = performance.now() + (NO_HOVER ? 12 : 30);
+      while (k < queue.length) {
+        const x = queue[k++];
+        if (x.frame < 0) {
+          const a = performance.now();
+          x.draw(x.start); x.frame = x.start;
+          // on a phone a style that takes long to draw plays at the screen's plain density: the heavy ones are the
+          // soft, blurry ones, which look the same, and it halves their drawing
+          if (NO_HOVER && x.dpr > 1 && performance.now() - a > CARD_HEAVY_MS) { x.dpr = 1; x.draw(x.start); }
+        }
+        if (performance.now() > until) break;
+      }
+      if (k < queue.length) firstJob = requestAnimationFrame(step);
+    };
+    step();
   }
   function stopMovingCards() { if (moving) { moving.stop(); moving = null; } }
   // Every card in view playing (Play previews on, or a phone or tablet), or still cards that play when you
@@ -2228,16 +2273,16 @@ PL.app = (() => {
     return b;
   }
 
-  // The order of the cards: as the styles were added (oldest first, the numbers' order), newest first, or by
-  // name. Each card keeps its number. The choice holds while you move between Home and the styles.
-  const ORDERS = [['old', 'Oldest to newest'], ['new', 'Newest to oldest'], ['az', 'A to Z'], ['za', 'Z to A']];
+  // The order of the cards: newest first (as Home opens), as the styles were added (oldest first, the numbers'
+  // order), or by name. Each card keeps its number. The choice holds while you move between Home and the styles.
+  const ORDERS = [['new', 'Newest to oldest'], ['old', 'Oldest to newest'], ['az', 'A to Z'], ['za', 'Z to A']];
   const BY_ORDER = {
     old: (a, b) => a.i - b.i,
     new: (a, b) => b.i - a.i,
     az: (a, b) => a.t.name.localeCompare(b.t.name, 'en'),
     za: (a, b) => b.t.name.localeCompare(a.t.name, 'en'),
   };
-  let homeOrder = 'old';
+  let homeOrder = 'new';
 
   // Categories. Each style's category is its kind, in its file in src/tools (shown on its card and at the top of
   // its page); this is the menu's order. The menu by the search shows one category at a time; like the order, the
@@ -2250,6 +2295,9 @@ PL.app = (() => {
   // at their default settings (Strand at Intensity 2.00, say), as under the pointer on a computer, and the Play
   // previews button is hidden (styles.css).
   const NO_HOVER = !!(window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches);
+  // the cards' previews on phones and tablets: at most this many pixels per CSS pixel (sharp enough for a moving
+  // preview, and far fewer to draw than at the screen's full density)
+  const CARD_DPR_PHONE = 1.5, CARD_HEAVY_MS = 12;
 
   function renderHome() {
     stopCardAnimations();
@@ -2265,7 +2313,7 @@ PL.app = (() => {
       );
       return { t, i, card, canvas };
     });
-    const ordered = () => cards.slice().sort(BY_ORDER[homeOrder] || BY_ORDER.old);
+    const ordered = () => cards.slice().sort(BY_ORDER[homeOrder] || BY_ORDER.new);
     // Search: the cards whose name holds what's typed, updated with every letter typed or deleted.
     // Enter opens the first one left; Escape clears the field.
     const search = h('input', { class: 'txt', type: 'search', id: 'homeSearch', placeholder: 'Search pattern styles', 'aria-label': 'Search pattern styles by name', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'go' });
@@ -2328,20 +2376,21 @@ PL.app = (() => {
       homeCards = [];
       for (const c of cards) {
         const st = defaultState(c.t, firstSeed(c.t.id));
+        const x = { card: c.card, st, frame: -1, dpr: NO_HOVER ? CARD_DPR_PHONE : 2 };
         const draw = (frame) => {
           const r = c.canvas.getBoundingClientRect();
-          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          const dpr = Math.min(x.dpr, window.devicePixelRatio || 1); // (phones: fewer pixels to draw)
           const W = Math.max(40, Math.round(r.width * dpr)), H = Math.max(30, Math.round(r.height * dpr));
           if (c.canvas.width !== W) c.canvas.width = W;
           if (c.canvas.height !== H) c.canvas.height = H;
           try { renderInto(c.canvas.getContext('2d'), W, H, st, frame, { preview: true, opaque: true }); } catch (e) { /* decorative */ }
         };
         const f0 = firstFrame(c.t, st);
-        draw(f0);
         const anim = hoverLoop(c.card, draw, st, f0);
         cardAnims.push(anim);
-        homeCards.push({ card: c.card, draw, st, anim, frame: f0, start: f0 });
+        homeCards.push(Object.assign(x, { draw, anim, start: f0 }));
       }
+      drawFirstFrames(homeCards); // (the ones on screen first)
       applyPreviewMode(); // Play previews, or still cards that play when you point at one
     });
   }
