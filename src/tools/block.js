@@ -31,10 +31,11 @@
       from a dot, turning now and then, stepping down over edges, until
       they drop off the island's front or run out at a small square;
       squares mark them here and there.
-   4. Print: a speckled grain over everything (Grain); the blobs and the
-      flowers printed a little off a pale underprint that shows at their
-      edges (Misprint); under the island a smudged shadow, tinted by the
-      sides just above it, fading down the paper in streaks (Fade).
+   4. Print: a speckled grain over the island (Grain); the blobs and
+      the flowers printed a little off a pale underprint that shows at
+      their edges (Misprint). The paper is one flat color, unless a
+      smudged shadow is put under the island (Fade), tinted by the sides
+      just above it and fading down the paper in streaks.
    5. Colors: the paper, the ink (wires, dots, figures), the light (the
       edges and the underprint), three tile inks for the tops (the first
       also on right sides, the third on left sides), the blobs' ink (also
@@ -132,9 +133,9 @@
     S('Things', 'figures', 'Figures', 0, 100, 3, { unit: '%', rand: [0, 8], hint: 'How many blocks have an upright figure standing on them' }),
     S('Things', 'dots', 'Dots', 0, 100, 10, { unit: '%', rand: [4, 25], hint: 'How many blocks have a few dots along an edge' }),
     S('Things', 'wires', 'Wires', 0, 100, 20, { unit: '%', rand: [8, 35], hint: 'How many wires run across the tops from a dot, stepping down over the edges' }),
-    S('Print', 'grain', 'Grain', 0, 100, 70, { unit: '%', rand: [30, 90], hint: 'How much grain is printed over everything' }),
+    S('Print', 'grain', 'Grain', 0, 100, 70, { unit: '%', rand: [30, 90], hint: 'How much grain is printed over the island (the paper stays one flat color)' }),
     S('Print', 'misprint', 'Misprint', 0, 100, 50, { unit: '%', rand: [20, 90], hint: 'How far the blobs and the flowers sit off their pale underprint' }),
-    S('Print', 'fade', 'Fade', 0, 100, 70, { unit: '%', rand: [30, 90], hint: 'How dark the smudged shadow under the island is (0: none)' }),
+    S('Print', 'fade', 'Fade', 0, 100, 0, { unit: '%', hint: 'How dark a smudged shadow under the island is (0: none, the paper all one flat color)' }),
   ];
   const DEF = Object.fromEntries(PARAMS.map((d) => [d.key, d.def]));
   const PRINT = new Set(['grain', 'misprint', 'fade']); // (settings the plan doesn't depend on)
@@ -178,7 +179,6 @@
     pale: 0.55,           // ... less of it on pale colors, up to this share less on white ...
     specks: 0.05,         // ... and specks of the light (or, on pale colors, the ink) in this share of the cells, this strong
     speck: 0.5,
-    paper: 1.5,           // the paper's own faint streaks: this many levels either way
     fadeLen: 0.16,        // Fade 100 %: the shadow under the island fades over this far (x U) ...
     fadeDark: 0.4,        // ... from this dark (towards the ink) ...
     tint: [0.025, 0.45],  // ... tinted by the side above it for this far (x U), this strongly ...
@@ -584,8 +584,7 @@
 
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, cw, ch);
-    if (!transparent) { ctx.fillStyle = C[PAPER]; ctx.fillRect(0, 0, cw, ch); }
+    ctx.clearRect(0, 0, cw, ch); // (the island first, on nothing: the paper goes under it at the end)
     ctx.setTransform(1 / ms, 0, 0, 1 / ms, -mx / ms, -my / ms); // (from here on, in the frame's units)
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
@@ -859,30 +858,33 @@
     }
     ctx.restore();
 
-    // the print: the paper's streaks and the smudged shadow under the island, then grain over everything
+    // the print: grain over the island, and the smudged shadow under it (a layer of its own, beneath the island);
+    // then the paper, one flat color, under everything
     const grain = clamp01(num(p.grain, DEF.grain) / 100), fade = clamp01(num(p.fade, DEF.fade) / 100);
-    if (grain > 0 || fade > 0 || !transparent) {
+    if (grain > 0 || fade > 0) {
       const img = ctx.getImageData(0, 0, cw, ch), d8 = img.data;
       // per column: the island's lowest edge there (in the frame), and the side it is the foot of
-      const bot = new Float64Array(cw).fill(-Infinity), tint = new Int8Array(cw).fill(-1);
-      for (const b of plan.blocks) {
-        const Xa = PX(V, b.x0, b.y1), Xm = PX(V, b.x1, b.y1), Xb = PX(V, b.x1, b.y0), Ya = PY(V, b.x0, b.y1, 0), Ym = PY(V, b.x1, b.y1, 0), Yb = PY(V, b.x1, b.y0, 0);
-        const p0 = Math.max(0, Math.ceil((Xa - mx) / ms - 0.5)), p1 = Math.min(cw - 1, Math.floor((Xb - mx) / ms - 0.5));
-        for (let px = p0; px <= p1; px++) {
-          const fx = mx + (px + 0.5) * ms, left = fx <= Xm;
-          const y = left ? Ya + ((Ym - Ya) * (fx - Xa)) / Math.max(1e-9, Xm - Xa) : Ym + ((Yb - Ym) * (fx - Xm)) / Math.max(1e-9, Xb - Xm);
-          if (y > bot[px]) { bot[px] = y; tint[px] = left ? b.left : b.right; }
+      const bot = new Float64Array(cw).fill(Infinity), tint = new Int8Array(cw).fill(-1);
+      const sk = new Float32Array(cw), so = new Float32Array(cw);
+      if (fade > 0) {
+        bot.fill(-Infinity);
+        for (const b of plan.blocks) {
+          const Xa = PX(V, b.x0, b.y1), Xm = PX(V, b.x1, b.y1), Xb = PX(V, b.x1, b.y0), Ya = PY(V, b.x0, b.y1, 0), Ym = PY(V, b.x1, b.y1, 0), Yb = PY(V, b.x1, b.y0, 0);
+          const p0 = Math.max(0, Math.ceil((Xa - mx) / ms - 0.5)), p1 = Math.min(cw - 1, Math.floor((Xb - mx) / ms - 0.5));
+          for (let px = p0; px <= p1; px++) {
+            const fx = mx + (px + 0.5) * ms, left = fx <= Xm;
+            const y = left ? Ya + ((Ym - Ya) * (fx - Xa)) / Math.max(1e-9, Xm - Xa) : Ym + ((Yb - Ym) * (fx - Xm)) / Math.max(1e-9, Xb - Xm);
+            if (y > bot[px]) { bot[px] = y; tint[px] = left ? b.left : b.right; }
+          }
+        }
+        for (let px = 0; px < cw; px++) {
+          const fx = mx + (px + 0.5) * ms;
+          const n = 0.55 * vn(fx / (K.streak[0] * U), seed, 91) + 0.45 * vn(fx / (K.streak[1] * U), seed, 92), e = clamp01((n - 0.3) / 0.5);
+          sk[px] = 0.18 + 0.82 * e * e * (3 - 2 * e);
+          so[px] = 6.3 * vn(fx / (0.012 * U), seed, 94);
         }
       }
-      const sk = new Float32Array(cw), so = new Float32Array(cw), pst = new Float32Array(cw);
-      for (let px = 0; px < cw; px++) {
-        const fx = mx + (px + 0.5) * ms;
-        const n = 0.55 * vn(fx / (K.streak[0] * U), seed, 91) + 0.45 * vn(fx / (K.streak[1] * U), seed, 92), e = clamp01((n - 0.3) / 0.5);
-        sk[px] = 0.18 + 0.82 * e * e * (3 - 2 * e);
-        so[px] = 6.3 * vn(fx / (0.012 * U), seed, 94);
-        pst[px] = (vn(fx / (0.0025 * U), seed, 95) - 0.5) * 2 * K.paper + (vn(fx / (0.04 * U), seed, 96) - 0.5) * K.paper;
-      }
-      const PA = RGB[PAPER], SHADE = mixRGB(PA, RGB[INK], 0.62), Lfade = K.fadeLen * U, Ltint = K.tint[0] * U;
+      const SHADE = mixRGB(RGB[PAPER], RGB[INK], 0.62), Lfade = K.fadeLen * U, Ltint = K.tint[0] * U;
       const cellPx = Math.max(cw, ch) / K.grainAt, T = grainTiles(), gs = Math.max(1, Math.round(cellPx)), fine = Math.min(1, cellPx);
       const gox = (hash(seed, 0x6b4, 1, 1) * TS) | 0, goy = (hash(seed, 0x6b4, 2, 1) * TS) | 0;
       const gAmp = K.noise * grain * fine, spk = K.speck * grain * fine, LI = RGB[LIGHT], DK = mixRGB(RGB[INK], RGB[PAPER], 0.35);
@@ -891,24 +893,7 @@
         for (let px = 0; px < cw; px++) {
           const o = (py * cw + px) << 2;
           let r = d8[o], g = d8[o + 1], bl = d8[o + 2], a = d8[o + 3];
-          // on the paper (what shows of it): its streaks, and the shadow below the island
-          const wp = transparent ? 1 - a / 255 : clamp01(1 - (Math.abs(r - PA[0]) + Math.abs(g - PA[1]) + Math.abs(bl - PA[2])) / 36);
-          if (wp > 0) {
-            if (!transparent) { const v = pst[px] * wp; r += v; g += v; bl += v; }
-            const dd = fy - bot[px];
-            if (fade > 0 && dd > 0) {
-              const sh = fade * K.fadeDark * Math.exp(-dd / (Lfade * (0.5 + sk[px]))) * sk[px] * (0.6 + 0.8 * (vn(fy / (0.03 * U) + so[px], seed, 93) - 0.5)) * wp;
-              const tn = tint[px] >= 0 ? fade * K.tint[1] * Math.exp(-dd / Ltint) * wp : 0;
-              if (transparent) {
-                const A = clamp01(sh + tn) * wp, TC = tint[px] >= 0 ? RGB[tint[px]] : SHADE, k = sh + tn > 0 ? tn / (sh + tn) : 0;
-                if (A > 0) { r = SHADE[0] + (TC[0] - SHADE[0]) * k; g = SHADE[1] + (TC[1] - SHADE[1]) * k; bl = SHADE[2] + (TC[2] - SHADE[2]) * k; a = Math.max(a, A * 255); }
-              } else {
-                r += (SHADE[0] - r) * sh; g += (SHADE[1] - g) * sh; bl += (SHADE[2] - bl) * sh;
-                if (tn > 0) { const TC = RGB[tint[px]]; r += (TC[0] - r) * tn; g += (TC[1] - g) * tn; bl += (TC[2] - bl) * tn; }
-              }
-            }
-          }
-          // the grain: noise and blotches, and specks of the light (or the ink, on pale colors)
+          // the grain on the island: noise and blotches, and specks of the light (or the ink, on pale colors)
           if (grain > 0 && a > 0) {
             const ti = gRow | ((((px / gs) | 0) + gox) & TM), lu = (0.3 * r + 0.59 * g + 0.11 * bl) * (1 / 255), sp = T.P[ti];
             const gv = T.G[ti] * gAmp * (1 - K.pale * lu);
@@ -918,10 +903,30 @@
               r += (Z[0] - r) * k; g += (Z[1] - g) * k; bl += (Z[2] - bl) * k;
             }
           }
+          // the shadow below the island, under it: darker, and tinted by the side above it just below the island
+          const dd = fy - bot[px];
+          if (dd > 0 && a < 255) {
+            const sh = fade * K.fadeDark * Math.exp(-dd / (Lfade * (0.5 + sk[px]))) * sk[px] * (0.6 + 0.8 * (vn(fy / (0.03 * U) + so[px], seed, 93) - 0.5));
+            const tn = tint[px] >= 0 ? fade * K.tint[1] * Math.exp(-dd / Ltint) : 0, As = 1 - (1 - sh) * (1 - tn);
+            if (As > 1e-4) {
+              const TC = tint[px] >= 0 ? RGB[tint[px]] : SHADE, w1 = (sh * (1 - tn)) / As, w2 = tn / As;
+              const ai = a / 255, k = (As * (1 - ai)) / (ai + As * (1 - ai)), kk = 1 - k;
+              r = r * kk + (SHADE[0] * w1 + TC[0] * w2) * k; g = g * kk + (SHADE[1] * w1 + TC[1] * w2) * k; bl = bl * kk + (SHADE[2] * w1 + TC[2] * w2) * k;
+              a = 255 * (ai + As * (1 - ai));
+            }
+          }
           d8[o] = r < 0 ? 0 : r > 255 ? 255 : r; d8[o + 1] = g < 0 ? 0 : g > 255 ? 255 : g; d8[o + 2] = bl < 0 ? 0 : bl > 255 ? 255 : bl; d8[o + 3] = a;
         }
       }
       ctx.putImageData(img, 0, 0);
+    }
+    if (!transparent) { // the paper: one flat color, under all of it
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = 'destination-over';
+      ctx.fillStyle = C[PAPER];
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.restore();
     }
     return { status: `${nBlocks} block${nBlocks === 1 ? '' : 's'} · ${nBlobs} blob${nBlobs === 1 ? '' : 's'}` };
   }
@@ -931,7 +936,7 @@
     name: 'Block',
     kind: 'Pop art',
     tagline: 'Island of blocks',
-    about: 'An island of blocks seen from above at a slant, their tops tiled in checkerboards, steps, grids and stripes of bright inks, with blobs, pins, figures and wires across them, printed with a grain on tinted paper. In the animation the blocks rise and sink in a wave, the blobs pull apart and run back together, and signals run along the wires.',
+    about: 'An island of blocks seen from above at a slant, their tops tiled in checkerboards, steps, grids and stripes of bright inks, with blobs, pins, figures and wires across them, printed with a grain on flat paper. In the animation the blocks rise and sink in a wave, the blobs pull apart and run back together, and signals run along the wires.',
     raster: true,
     stillGrain: true, // print grain sits in the paper: it holds still while the blocks rise and sink
     inks: {
