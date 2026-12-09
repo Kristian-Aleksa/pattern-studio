@@ -108,7 +108,7 @@ PL.app = (() => {
   const SIZES = [1080, 1600, 2048, 3000, 4096];
   const MAX_AREA = 16777216; // Safari's canvas limit (4096 x 4096)
   const OUTPUT_DEFAULTS = { ratio: '1:1', size: 2048, cw: 1584, ch: 396, render: 'smooth', transparent: false, videoSize: 1080, loops: 3 };
-  const FIRST_SEEDS = { sonar: 642061, culture: 9, cipher: 5, dahlia: 7, coral: 3, whorl: 13, splice: 31, filament: 24, stipple: 654102, rise: 1, prism: 103116, motley: 386649, warp: 1, stitch: 25, quilt: 12, modular: 414828, husk: 2, mist: 3, atlas: 1420, strand: 8, sear: 20, crowd: 10, aura: 2, cobble: 5, brush: 153043, topographic: 14, vein: 9, station: 29, fuzz: 25, flow: 818223, static: 2, tone: 8, coin: 62, terrain: 13, neon: 218946, figure: 12, merge: 540591, ratio: 251388, block: 484, cell: 14, circle: 406425 };
+  const FIRST_SEEDS = { sonar: 642061, culture: 9, cipher: 5, dahlia: 7, coral: 3, whorl: 13, splice: 31, filament: 24, stipple: 654102, rise: 1, prism: 103116, motley: 386649, warp: 1, stitch: 25, quilt: 12, modular: 414828, husk: 2, mist: 3, atlas: 1420, strand: 8, sear: 20, crowd: 10, aura: 2, cobble: 5, brush: 153043, topographic: 14, vein: 9, station: 29, fuzz: 25, flow: 818223, static: 2, tone: 8, coin: 62, terrain: 13, neon: 218946, figure: 12, merge: 540591, ratio: 251388, block: 484, cell: 14, circle: 406425, saturn: 881670 };
   const firstSeed = (id) => FIRST_SEEDS[id] || 1; // the seed of each tool's default look
   // the frame of its loop each tool's default look shows (on its card, and when it opens): frame 1, unless the
   // tool names another (defaults.frame), within the loop of st (the look)
@@ -2352,7 +2352,7 @@ PL.app = (() => {
             h('h1', null, 'Pattern Studio ', h('span', null, 'Generative Tool')),
             h('nav', { class: 'home-links', 'aria-label': 'Links' }, footLink('GitHub', LINKS.github), footLink('Contact', LINKS.contact))
           ),
-          h('p', null, 'Generative pattern tool with over 20 different fully customizable designs to choose from. Create backgrounds for social media posts, websites, presentations or anything else you like, then export them as images, SVGs or seamless video loops. Pick a style to start. Works offline in your browser.')
+          h('p', null, 'Generative pattern tool with over 40 different fully customizable designs to choose from. Create backgrounds for social media posts, websites, presentations or anything else you like, then export them as images, SVGs or seamless video loops. Pick a style to start. Works offline in your browser.')
         ),
         // the style count; under it the search and the dark / light switch, then the category and order menus and
         // Play previews (at the right of the search's row, or on a row of their own under it when there's no room)
