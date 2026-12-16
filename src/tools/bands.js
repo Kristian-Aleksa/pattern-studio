@@ -20,7 +20,8 @@
       paper's tooth.
    4. Colors: the paper, then the strands from the front one back.
    5. Animation (Motion): the ball sways (its front tipping round a circle and
-      back, Swing) or spins round its upright, Speed whole times a loop. As a
+      back, Swing) or slowly spins round its upright: at Speed 1 a sway takes
+      10 s and a turn 40 s (the loop is 40 s), always whole times a loop. As a
       loop turns to face you its strands draw together, and part again past
       it. Seamless; frame 1 is the still picture at any Motion.
    Sizes go with the frame's short side, so another frame shape keeps the
@@ -86,25 +87,25 @@
   const S = (section, key, label, min, max, def, extra = {}) => ({ section, key, label, type: 'range', min, max, def, step: 1, ...extra });
   const moving = (...ms) => (p) => ms.includes(p.motion === 'spin' ? 'spin' : 'sway');
   const PARAMS = [
-    S('Ball', 'size', 'Size', 20, 300, 96, { unit: '%', rand: [84, 98], hint: 'How big the ball is across (in the frame\'s short side)' }),
-    S('Ball', 'across', 'Across', -50, 150, 49, { unit: '%', rand: [45, 55], hint: 'Where the ball\'s middle is, from the left' }),
-    S('Ball', 'down', 'Down', -50, 150, 48, { unit: '%', rand: [45, 55], hint: 'Where the ball\'s middle is, from the top' }),
+    S('Ball', 'size', 'Size', 20, 300, 94, { unit: '%', rand: [84, 98], hint: 'How big the ball is across (in the frame\'s short side)' }),
+    S('Ball', 'across', 'Across', -50, 150, 55, { unit: '%', rand: [45, 55], hint: 'Where the ball\'s middle is, from the left' }),
+    S('Ball', 'down', 'Down', -50, 150, 49, { unit: '%', rand: [45, 55], hint: 'Where the ball\'s middle is, from the top' }),
     S('Ball', 'loops', 'Loops', 1, 30, 3, { rand: [3, 4], hint: 'How many ribbons are wound round the ball' }),
-    S('Ball', 'angle', 'Angle', 0, 360, 53, { unit: '°', rand: [0, 360], hint: 'Which way the lead loop lies: its strands step across it, the front one this way; the others fan out from it' }),
-    S('Ball', 'wind', 'Wind', 0, 100, 10, { unit: '%', rand: [0, 25], hint: 'How much the other loops lie the way the lead does (0 %: fanned out the most)' }),
+    S('Ball', 'angle', 'Angle', 0, 360, 307, { unit: '°', rand: [0, 360], hint: 'Which way the lead loop lies: its strands step across it, the front one this way; the others fan out from it' }),
+    S('Ball', 'wind', 'Wind', 0, 100, 17, { unit: '%', rand: [0, 25], hint: 'How much the other loops lie the way the lead does (0 %: fanned out the most)' }),
     S('Ball', 'spread', 'Spread', 0, 100, 0, { unit: '%', rand: [0, 15], hint: 'How far some rings sit off to one side of the ball, smaller' }),
-    S('Ball', 'wobble', 'Wobble', 0, 100, 0, { unit: '%', rand: [0, 15], hint: 'How far out of round the rings are' }),
-    S('Ball', 'loose', 'Loose', 0, 100, 25, { unit: '%', rand: [0, 30], hint: 'How far the rings sit off the ball\'s middle, a little bigger or smaller, so loops stick out here and there' }),
-    S('Ball', 'turn', 'Turn', -180, 180, 0, { unit: '°', rand: [-30, 30], hint: 'Turns the ball round its upright' }),
-    S('Ball', 'tilt', 'Tilt', -90, 90, 0, { unit: '°', rand: [-25, 25], hint: 'Tips the ball toward you or away' }),
-    S('Ball', 'depth', 'Depth', 0, 100, 0, { unit: '%', rand: [0, 25], hint: 'How much perspective: the front of the ball bigger than its back (0 %: flat)' }),
-    S('Ribbons', 'width', 'Width', 4, 80, 38, { rand: [26, 46], hint: 'How thick the strands are (in thousandths of the frame\'s short side)' }),
-    S('Ribbons', 'spacing', 'Spacing', 100, 400, 167, { unit: '%', rand: [150, 220], hint: 'How far apart the strands of a ribbon are, middle to middle (in strand widths): the white between them' }),
-    S('Print', 'paper', 'Paper', 0, 100, 55, { unit: '%', rand: [25, 80], hint: 'How much the paper\'s tooth shows through the inks' }),
+    S('Ball', 'wobble', 'Wobble', 0, 100, 11, { unit: '%', rand: [0, 15], hint: 'How far out of round the rings are' }),
+    S('Ball', 'loose', 'Loose', 0, 100, 24, { unit: '%', rand: [0, 30], hint: 'How far the rings sit off the ball\'s middle, a little bigger or smaller, so loops stick out here and there' }),
+    S('Ball', 'turn', 'Turn', -180, 180, 26, { unit: '°', rand: [-30, 30], hint: 'Turns the ball round its upright' }),
+    S('Ball', 'tilt', 'Tilt', -90, 90, -19, { unit: '°', rand: [-25, 25], hint: 'Tips the ball toward you or away' }),
+    S('Ball', 'depth', 'Depth', 0, 100, 10, { unit: '%', rand: [0, 25], hint: 'How much perspective: the front of the ball bigger than its back (0 %: flat)' }),
+    S('Ribbons', 'width', 'Width', 4, 80, 27, { rand: [26, 46], hint: 'How thick the strands are (in thousandths of the frame\'s short side)' }),
+    S('Ribbons', 'spacing', 'Spacing', 100, 400, 187, { unit: '%', rand: [150, 220], hint: 'How far apart the strands of a ribbon are, middle to middle (in strand widths): the white between them' }),
+    S('Print', 'paper', 'Paper', 0, 100, 61, { unit: '%', rand: [25, 80], hint: 'How much the paper\'s tooth shows through the inks' }),
     { section: 'Movement', key: 'motion', label: 'Mode', type: 'seg', def: 'sway', hint: 'How the ball moves in the animation: sways (its front tipping round a circle and back) or spins round its upright',
       options: [{ value: 'sway', label: 'Sway' }, { value: 'spin', label: 'Spin' }] },
     S('Movement', 'swing', 'Swing', 0, 60, 12, { unit: '°', when: moving('sway'), hint: 'How far the ball tips as it sways' }),
-    S('Movement', 'speed', 'Speed', 1, 6, 1, { hint: 'How many times a loop the ball sways or turns (1: slowest)' }),
+    S('Movement', 'speed', 'Speed', 1, 6, 1, { hint: 'How fast the ball moves (1: slowest): at 1 it sways once every 10 s, or turns round once every 40 s' }),
   ];
 
   /* ---- constants ------------------------------------------------------------------------- */
@@ -121,6 +122,8 @@
     lift: 0.5,      // at rest a ring whose axis shows at least this long on the page (0: it faces you) steps a whole step; nearer full face, less
     twist: -4.2,    // degrees: a ribbon's strands step this far round from its loop's short way (on the page)
     step: 3,        // px: the points along a loop at most this far apart (the line between them is smooth)
+    sway: 240,      // frames: at Speed 1 the ball sways once in this many (10 s at 24 fps)
+    spin: 960,      // frames: at Speed 1 it turns round once in this many (40 s at 24 fps)
     paper: 0.175,   // the paper's tooth at Paper 100 % (how much it lightens and darkens)
   };
 
@@ -228,36 +231,21 @@
   // on top of all the others. The others' ways are spaced evenly round from its, up to K.fan degrees either side
   // (closer at more Wind, none at 100 %) and at least K.clear off its way, their front strands on one side or the
   // other, each over or under the others by a layer of its own. Every ring takes its values from draws of the
-  // seed's (0..1), the same way for the ball the style opens with, whose draws are set (FIRST). Kept for the last
-  // settings.
-  // The composition the style opens with: per ring, its draws by number: 1 its place on the fan (0..1: -fan..fan),
-  // 2 how open (straight), 3 latitude (0..1: -..+), 4 wobble, 5 its turn in its plane, 7 its face (< .5: away),
-  // 9 its front strand's side (< .5: the other), 12 and 13 its middle's way and distance (0..1 of Loose's reach),
-  // 15 its size (straight), 16 its layer (higher: nearer the top).
-  const FIRST = {
-    seed: 2380,
-    rings: [
-      { 2: 0.3529, 5: 0, 7: 0.75, 12: 0.7683, 13: 0.1811, 15: 1.0074 },
-      { 1: 0.8539, 2: 0.3454, 3: 0.5, 4: 0.5, 5: 0, 7: 0.75, 9: 0.75, 12: 0.0149, 13: 0.2127, 15: 1.017, 16: 0.7 },
-      { 1: 0.2327, 2: 0.3542, 3: 0.5, 4: 0.5, 5: 0, 7: 0.75, 9: 0.25, 12: 0.9834, 13: 0.6479, 15: 1.0037, 16: 0.3 },
-    ],
-  };
+  // seed's (0..1). Kept for the last settings.
   let geoCache = { key: '', G: null };
   function geometry(seed, p) {
     const nL = Math.max(1, Math.round(clamp(num(p, 'loops', 3), 1, 60)));
-    const wind = clamp01(num(p, 'wind', 10) / 100), spread = clamp01(num(p, 'spread', 0) / 100), wob = clamp01(num(p, 'wobble', 0) / 100);
-    const loose = clamp01(num(p, 'loose', 25) / 100), al = num(p, 'angle', 53) * DEG;
-    const turn = num(p, 'turn', 0) * DEG, tilt = num(p, 'tilt', 0) * DEG;
+    const wind = clamp01(num(p, 'wind', 17) / 100), spread = clamp01(num(p, 'spread', 0) / 100), wob = clamp01(num(p, 'wobble', 11) / 100);
+    const loose = clamp01(num(p, 'loose', 24) / 100), al = num(p, 'angle', 307) * DEG;
+    const turn = num(p, 'turn', 26) * DEG, tilt = num(p, 'tilt', -19) * DEG;
     const key = [seed, nL, wind, spread, wob, loose, al, turn, tilt].join();
     if (geoCache.key === key) return geoCache.G;
-    const set = seed === FIRST.seed ? FIRST.rings : [];
     const rnd = (a, b) => hash(seed, a, b, 0xba4d);
     // the others' places on the fan: the loops' ways spaced evenly round a half turn from the lead's (a little off),
     // in an order of the seed's
     const m = nL - 1, slots = Array.from({ length: m }, (_, i) => i + 1);
     for (let i = m - 1; i > 0; i--) { const j = Math.floor(rnd(3, i) * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
     const draw = (i, j) => {
-      if (set[i] && set[i][j] != null) return set[i][j];
       if (j === 1) {
         if (!i) return 0.5;
         let th = ((slots[i - 1] + 0.4 * (rnd(10 + i, 1) - 0.5)) * 180) / nL;
@@ -284,10 +272,10 @@
       const n = norm([Math.cos(ph) * sw, Math.sin(ph) * sw, fz * op]);
       const [a, b] = across(n, TAU * draw(i, 5));
       // its middle: off the ball's middle across the page (Loose; the lead barely)
-      const oa = TAU * draw(i, 12), od = loose * K.loose * (lead && !set[i] ? 0.25 : 1) * (set[i] ? draw(i, 13) : Math.sqrt(draw(i, 13)));
+      const oa = TAU * draw(i, 12), od = loose * K.loose * (lead ? 0.25 : 1) * Math.sqrt(draw(i, 13));
       const off = [Math.cos(oa) * od, Math.sin(oa) * od, 0];
       const lat = lead ? 0 : (2 * draw(i, 3) - 1) * spread * K.spread;
-      const sc = draw(i, 15) * (set[i] ? 1 : 1 + (2 * draw(i, 14) - 1) * loose * K.looseR * (lead ? 0.25 : 1));
+      const sc = draw(i, 15) * (1 + (2 * draw(i, 14) - 1) * loose * K.looseR * (lead ? 0.25 : 1));
       rings.push({ n, a, b, off, lat, sc, e: (2 * draw(i, 4) - 1) * wob * K.wobble, z: lead ? 2 : draw(i, 16) });
     }
     // the loops from the bottom one up: by their layers, the lead on top
@@ -299,18 +287,19 @@
     return G;
   }
   /* ---- motion ---------------------------------------------------------------------------- */
-  // The ball's turn at time t (null: none). Sway tips the ball's front round a circle and back (from its place at
-  // frame 1); Spin turns it round its upright. Seamless: whole times a loop.
-  function motion(p, t, amount) {
+  // The ball's turn at time t (null: none), in a loop of `frames` frames. Sway tips the ball's front round a circle
+  // and back (from its place at frame 1), once every K.sway frames at Speed 1; Spin turns it round its upright, once
+  // every K.spin frames at Speed 1. Both go whole times a loop (at least once), so the loop is seamless.
+  function motion(p, t, amount, frames) {
     const k = Math.max(1, Math.round(clamp(num(p, 'speed', 1), 1, 12)));
     if (amount <= 0) return null;
     if (p.motion === 'spin') {
-      const n = Math.round(k * Math.min(2, amount));
-      return n ? axisAngle([0, 1, 0], TAU * n * t) : null;
+      const n = Math.max(1, Math.round((k * Math.min(2, amount) * frames) / K.spin));
+      return axisAngle([0, 1, 0], TAU * n * t);
     }
     const A = (clamp(num(p, 'swing', 12), 0, 90) * Math.PI * Math.min(2, amount)) / 360; // (two half tips make the whole)
     if (!A) return null;
-    const th = TAU * k * t;
+    const th = TAU * Math.max(1, Math.round((k * frames) / K.sway)) * t;
     return mul(axisAngle([Math.cos(th), Math.sin(th), 0], A), transpose(axisAngle([1, 0, 0], A)));
   }
 
@@ -318,12 +307,12 @@
   function paint({ ctx, W, H, seed, p, colors, t = 0, anim, map, transparent = false }) {
     const cw = map ? map.cw : W, ch = map ? map.ch : H, mx = map ? map.x0 : 0, my = map ? map.y0 : 0, ms = map ? map.s : 1;
     const Sh = Math.min(W, H), tt = ((t % 1) + 1) % 1, amount = anim ? Math.max(0, +anim.amount || 0) : 0;
-    const G = geometry(seed | 0, p), M = motion(p, tt, amount), R = M ? mul(M, G.R0) : G.R0;
-    const rad = (clamp(num(p, 'size', 96), 1, 3000) / 200) * Sh; // the ball's radius (px)
-    const cx = (num(p, 'across', 49) / 100) * W, cy = (num(p, 'down', 48) / 100) * H;
-    const depth = clamp01(num(p, 'depth', 0) / 100), dist = 1.6 + 14 * (1 - depth) * (1 - depth);
+    const G = geometry(seed | 0, p), M = motion(p, tt, amount, Math.max(1, (anim && anim.frames) | 0 || 960)), R = M ? mul(M, G.R0) : G.R0;
+    const rad = (clamp(num(p, 'size', 94), 1, 3000) / 200) * Sh; // the ball's radius (px)
+    const cx = (num(p, 'across', 55) / 100) * W, cy = (num(p, 'down', 49) / 100) * H;
+    const depth = clamp01(num(p, 'depth', 10) / 100), dist = 1.6 + 14 * (1 - depth) * (1 - depth);
     const per = (z) => dist / Math.max(0.25, dist - z); // the perspective's scale at a depth (in ball radii; never behind the eye)
-    const w = (clamp(num(p, 'width', 38), 1, 400) / 1000) * Sh, gap = (clamp(num(p, 'spacing', 167), 0, 4000) / 100) * w;
+    const w = (clamp(num(p, 'width', 27), 1, 400) / 1000) * Sh, gap = (clamp(num(p, 'spacing', 187), 0, 4000) / 100) * w;
     const strands = Math.max(1, colors.length - 1), half = (strands - 1) / 2;
     // every ring, turned and seen: its loop on the canvas (px), a smooth closed line through points K.step apart;
     // and its step: across its short way on the page (its axis, seen), turned K.twist round. Its strands lie along its
@@ -369,7 +358,7 @@
     }
     ctx.restore();
     // the paper's tooth, over everything
-    const pk = K.paper * clamp01(num(p, 'paper', 55) / 100);
+    const pk = K.paper * clamp01(num(p, 'paper', 61) / 100);
     if (pk > 0 && cw > 0 && ch > 0) {
       const img = ctx.getImageData(0, 0, cw, ch), d = img.data, PAP = paperFor(cw, ch);
       for (let o = 0, i = 0; o < PAP.length; o++, i += 4) {
@@ -402,7 +391,8 @@
     animHint: 'How far the ball sways (Sway) or how many times it turns (Spin); 0: still',
     defaults: {
       palette: 'Forest', // the preset the style opens on (its card's colors)
-      anim: { amount: 1, fps: 24, frames: 240 }, // a 10 s loop
+      anim: { amount: 1, fps: 24, frames: 960 }, // a 40 s loop: one slow turn (Spin), four sways
+      output: { loops: 1 }, // the video: the loop once (40 s)
       fx: {},
     },
     paint,

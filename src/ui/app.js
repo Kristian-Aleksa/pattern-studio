@@ -108,7 +108,10 @@ PL.app = (() => {
   const SIZES = [1080, 1600, 2048, 3000, 4096];
   const MAX_AREA = 16777216; // Safari's canvas limit (4096 x 4096)
   const OUTPUT_DEFAULTS = { ratio: '1:1', size: 2048, cw: 1584, ch: 396, render: 'smooth', transparent: false, videoSize: 1080, loops: 3 };
-  const FIRST_SEEDS = { sonar: 642061, culture: 9, cipher: 5, dahlia: 7, coral: 3, whorl: 13, splice: 31, filament: 24, stipple: 654102, rise: 1, prism: 103116, motley: 386649, warp: 1, stitch: 25, quilt: 12, modular: 414828, husk: 2, mist: 3, atlas: 1420, strand: 8, sear: 20, crowd: 10, aura: 2, cobble: 5, brush: 153043, topographic: 14, vein: 9, station: 29, fuzz: 25, flow: 818223, static: 2, tone: 8, coin: 62, terrain: 13, neon: 218946, figure: 12, merge: 540591, ratio: 251388, block: 484, cell: 14, circle: 406425, saturn: 881670, node: 680611, jenga: 7609, bands: 2380 };
+  // a style's longest loop (frames): 240, or its own loop if that is longer; and its export settings to start with
+  const maxFrames = (tl) => Math.max(240, (tl.defaults.anim && tl.defaults.anim.frames) | 0);
+  const outputDefaults = (tl) => Object.assign({}, OUTPUT_DEFAULTS, tl.defaults.output);
+  const FIRST_SEEDS = { sonar: 642061, culture: 9, cipher: 5, dahlia: 7, coral: 3, whorl: 13, splice: 31, filament: 24, stipple: 654102, rise: 1, prism: 103116, motley: 386649, warp: 1, stitch: 25, quilt: 12, modular: 414828, husk: 2, mist: 3, atlas: 1420, strand: 8, sear: 20, crowd: 10, aura: 2, cobble: 5, brush: 153043, topographic: 14, vein: 9, station: 29, fuzz: 25, flow: 818223, static: 2, tone: 8, coin: 62, terrain: 13, neon: 218946, figure: 12, merge: 540591, ratio: 251388, block: 484, cell: 14, circle: 406425, saturn: 881670, node: 680611, jenga: 7609, bands: 583471 };
   const firstSeed = (id) => FIRST_SEEDS[id] || 1; // the seed of each tool's default look
   // the frame of its loop each tool's default look shows (on its card, and when it opens): frame 1, unless the
   // tool names another (defaults.frame), within the loop of st (the look)
@@ -210,7 +213,7 @@ PL.app = (() => {
       fx: Object.assign({}, PL.fx.DEFAULTS, tl.defaults.fx),
       view: defaultView(tl), // General: Rotation (degrees) and Size (%)
       anim: Object.assign({ amount: 0.6, fps: 12, frames: 36 }, tl.defaults.anim),
-      output: Object.assign({}, OUTPUT_DEFAULTS),
+      output: outputDefaults(tl),
     };
   }
 
@@ -268,7 +271,7 @@ PL.app = (() => {
     if (st.anim) {
       out.anim.amount = num(st.anim, 'amount', 0, 2) ?? out.anim.amount;
       out.anim.fps = num(st.anim, 'fps', 1, 30) ?? out.anim.fps;
-      out.anim.frames = Math.round(num(st.anim, 'frames', 2, 240) ?? out.anim.frames);
+      out.anim.frames = Math.round(num(st.anim, 'frames', 2, maxFrames(tl)) ?? out.anim.frames);
     }
     if (st.output) {
       const o = out.output;
@@ -1763,7 +1766,7 @@ PL.app = (() => {
       ...tool.params.filter((d) => d.section === 'Animate').map(paramRow),
       rangeRow({ label: tool.animLabel || 'Amount', min: 0, max: 2, step: 0.05, def: tool.defaults.anim.amount, hint: tool.animHint || 'How much the artwork moves over a loop', get: () => a().amount, set: (v) => (a().amount = v) }),
       rangeRow({ label: 'Speed', min: 1, max: 30, step: 1, unit: ' fps', def: tool.defaults.anim.fps, hint: 'Frames per second', get: () => a().fps, set: (v) => { a().fps = v; if (playing) setPlaying(true); } }),
-      rangeRow({ label: 'Loop frames', min: 2, max: 240, step: 1, def: tool.defaults.anim.frames, hint: 'Frames in one seamless loop', get: () => a().frames, set: (v) => { a().frames = v; frameIdx = Math.min(frameIdx, v - 1); syncFrameSlider(); } }),
+      rangeRow({ label: 'Loop frames', min: 2, max: maxFrames(tool), step: 1, def: tool.defaults.anim.frames, hint: 'Frames in one seamless loop', get: () => a().frames, set: (v) => { a().frames = v; frameIdx = Math.min(frameIdx, v - 1); syncFrameSlider(); } }),
       row,
       h('p', { class: 'note' }, 'Loops are seamless: the last frame flows into the first. Speed is in frames per second.'),
     ], false);
@@ -1838,7 +1841,7 @@ PL.app = (() => {
       h('p', { class: 'note' }, tool.paint ? `${tool.name} is a pixel texture: its SVGs hold the picture as an image.` : 'SVG stays clean vector: Dither and Grain show in PNG and MP4.'),
       h('div', { class: 'sub' }, 'Animation'),
       selectRow({ label: 'Size', aria: 'Animation size', options: [720, 1080, 1440].map((s) => ({ value: String(s), label: `${s} px long edge` })), get: () => o().videoSize, set: (v) => (o().videoSize = +v) }),
-      rangeRow({ label: 'Loops', aria: 'MP4 loops', min: 1, max: 10, step: 1, def: 3, hint: 'How many times the loop plays in the MP4 (an animated SVG loops forever)', get: () => o().loops, set: (v) => (o().loops = v) }),
+      rangeRow({ label: 'Loops', aria: 'MP4 loops', min: 1, max: 10, step: 1, def: outputDefaults(tool).loops, hint: 'How many times the loop plays in the MP4 (an animated SVG loops forever)', get: () => o().loops, set: (v) => (o().loops = v) }),
       h('div', { class: 'btn-row' },
         h('button', { class: 'btn', type: 'button', onclick: exportAnimSVG, title: 'Save the loop as an animated SVG', 'aria-label': 'Save animated SVG' }, icon('down'), 'SVG'),
         h('button', { class: 'btn', type: 'button', onclick: exportMP4, disabled: !canMP4, title: canMP4 ? 'Save the loop as an MP4 video' : 'This browser can’t make video', 'aria-label': 'Save MP4' }, icon('video'), 'MP4')
