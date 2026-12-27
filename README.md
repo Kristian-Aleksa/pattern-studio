@@ -1,13 +1,13 @@
 # Pattern Studio
 
-A generative pattern tool with 46 fully customizable styles. Make backgrounds for social media posts,
+A generative pattern tool with 47 fully customizable styles. Make backgrounds for social media posts,
 websites, presentations or anything else, then export them as images, SVGs or seamless video loops.
 
 Everything runs in the browser: no account, no server, and your patterns are never uploaded (what you keep
 and save stays in your browser, on your device). The whole app is a single HTML file that also works offline. The website counts anonymous visits with Vercel Web Analytics
 (no third-party cookies); the app file on your computer never sends anything.
 
-![Pattern Studio's home page: a card with a live preview for each of the 46 styles](docs/screenshots/home.png)
+![Pattern Studio's home page: a card with a live preview for each of the 47 styles](docs/screenshots/home.png)
 
 ## Using it
 
@@ -124,6 +124,7 @@ time (Shift: ten steps), and Tab / Shift+Tab jump to the next / previous value b
 | Jenga | Stacked block columns | Pop art | vector shapes |
 | Bands | Ball of rainbow ribbons | Pop art | pixels |
 | Grid | Skyline of colored cells | Pop art | vector shapes |
+| Metropolis | Isometric city blocks | Pop art | vector shapes |
 
 Vector styles export clean SVG shapes; pixel styles are painted pixel by pixel (their SVG holds the image).
 
