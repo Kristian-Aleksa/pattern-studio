@@ -24,10 +24,7 @@
       accent to all of them (Solid); Accents sets how many of the accent inks
       the city uses; Shade darkens the buildings' sides with the outlines'
       ink.
-   4. Outlines: round the buildings in one ink only (Plain: the colored
-      buildings with faces of different accents meet edge to edge, as their
-      faces show their shapes) or round every building (All); Width sets how
-      thick they are.
+   4. Outlines: round every building; Width sets how thick they are.
    5. Animation (Motion): Wave: the buildings rise and sink in a slow wave
       that sweeps across the city toward Angle (Lift: how far, 100 %: up to
       twice their height and down to half; Wave length: how many cells a
@@ -150,8 +147,7 @@
     seg('Color', 'faces', 'Faces', 'solid', [['mixed', 'Mixed'], ['solid', 'Solid']], { hint: 'A colored building: an accent of its own on each face (Mixed), or one accent on all of them (Solid)' }),
     S('Color', 'accents', 'Accents', 1, 14, 14, { hint: 'How many of the accent inks the city uses (from the first)' }),
     S('Color', 'shade', 'Shade', 0, 60, 18, { unit: '%', hint: 'How much the buildings\' sides darken (with the outlines\' ink)' }),
-    seg('Outlines', 'outlines', 'Buildings', 'all', [['plain', 'Plain'], ['all', 'All']], { hint: 'Outline the buildings in one ink only (a building with faces of different accents shows its shape without), or every building' }),
-    S('Outlines', 'lines', 'Width', 0, 5, 1.7, { step: 0.1, hint: 'How thick the outlines are (px on a 1000 px frame; 0: none)' }),
+    S('Outlines', 'lines', 'Width', 0, 5, 1.7, { step: 0.1, hint: 'How thick the outlines round every building are (px on a 1000 px frame; 0: none)' }),
     seg('Movement', 'motion', 'Mode', 'wave', [['wave', 'Wave'], ['build', 'Build'], ['lights', 'Lights'], ['still', 'Still']], {
       hint: 'How the city moves in the animation: rise and sink in a wave sweeping across it, sink and build up again one after another, light up in other colors for a while, or hold still' }),
     S('Movement', 'lift', 'Lift', 0, 200, 100, { unit: '%', when: moving('wave'), hint: 'How far the buildings rise and sink (100 %: up to twice their height and down to half, at Motion 1)' }),
@@ -198,7 +194,6 @@
   const key4 = (v) => Math.round(v * 4); // a coordinate as a whole number (lots sit on quarter cells)
   const PLAIN = [BASE, BASE, BASE];
   const isPlain = (c) => c[0] === BASE && c[1] === BASE && c[2] === BASE;
-  const oneInk = (c) => c[0] === c[1] && c[1] === c[2];
 
   // The settings that shape the city (how it's drawn aside)
   function shape(p, n) {
@@ -624,7 +619,7 @@
               if (lt.f >= 1) c = lt.to;
               else { c = lt.from; o = Math.round(smooth(lt.f) * K.fadeSteps); if (o > 0) c2 = lt.to; if (o >= K.fadeSteps) { c = lt.to; c2 = null; } }
             }
-            recs.push({ x0: q.x0, y0: q.y0, x1: q.x1, y1: q.y1, z0, z1, c, c2, o, line: c2 && o * 2 >= K.fadeSteps ? c2 : c,
+            recs.push({ x0: q.x0, y0: q.y0, x1: q.x1, y1: q.y1, z0, z1, c, c2, o,
               a0: q.x0 - q.y1, a1: q.x1 - q.y0, p0: q.y0 - z1, p1: q.y1 - z0, q0: q.x0 - z1, q1: q.x1 - z0, v0, v1 });
           }
           if (seen) count++;
@@ -675,7 +670,7 @@
     for (let i = 0; i < N; i++) order[fill[lev[i]]++] = i;
     // draw
     const scene = new PL.Scene(W, H, colors[BASE], BASE), names = roles(n);
-    const lw = Math.min(clamp(num(p, 'lines', 1.7), 0, 20) * (S0 / 1000), u * 0.14), allLines = (p.outlines || 'all') === 'all';
+    const lw = Math.min(clamp(num(p, 'lines', 1.7), 0, 20) * (S0 / 1000), u * 0.14);
     const shade = clamp01(num(p, 'shade', 18) / 100);
     const quad = (Ly, P) => PL.Scene.quad(Ly, P[0], P[1], P[2], P[3], P[4], P[5], P[6], P[7]);
     // a line from (ax, ay) to (bx, by), hw either side and hw past its ends (so the corners close), as a quad
@@ -756,12 +751,10 @@
         const Ls = scene.layer(`s${lv}`, colors[LINES], 'Shade', LINES, shade);
         for (const g of geo) { if (!g.hideL) quad(Ls, g.left); if (!g.hideR) quad(Ls, g.right); }
       }
-      // outlines: each edge a thin band (filled bands draw far faster than stroked lines)
-      if (lw > 0) {
-        let Ll = null;
+      // outlines round every building: each edge a thin band (filled bands draw far faster than stroked lines)
+      if (lw > 0 && geo.length) {
+        const Ll = scene.layer(`l${lv}`, colors[LINES], names[LINES], LINES);
         for (const g of geo) {
-          if (!allLines && !oneInk(g.B.line)) continue; // Plain: the buildings in one ink (their faces show where they meet)
-          Ll = Ll || scene.layer(`l${lv}`, colors[LINES], names[LINES], LINES);
           // the top's edges, the sides' upright edges down as far as they show, the bottom edges where they show
           const T = g.top, B = g.B, ln = (ax, ay, bx, by) => band(Ll, ax, ay, bx, by, hw);
           if (!g.hideTop) { ln(T[0], T[1], T[2], T[3]); ln(T[6], T[7], T[0], T[1]); }
@@ -787,12 +780,12 @@
     const looks = [['downtown', 26], ['districts', 24], ['colorful', 18], ['blocks', 18], ['twotone', 14]];
     let x = rand() * looks.reduce((s, l) => s + l[1], 0), look = looks[0][0];
     for (const [name, w] of looks) { if ((x -= w) < 0) { look = name; break; } }
-    const P = { cells: 26, height: 12, district: 9, towers: 45, rows: 25, density: 92, streets: 0, setbacks: 40, roofs: 25, color: 35, clusters: 85, faces: 'mixed', accents: 14, outlines: 'plain', lines: 1.3, shade: 0 };
+    const P = { cells: 26, height: 12, district: 9, towers: 45, rows: 25, density: 92, streets: 0, setbacks: 40, roofs: 25, color: 35, clusters: 85, faces: 'mixed', accents: 14, lines: 1.3, shade: 0 };
     if (look === 'downtown') Object.assign(P, { cells: r(22, 30), height: r(12, 17), district: r(7, 11), towers: r(55, 80), rows: r(5, 20), density: r(88, 96), setbacks: r(25, 55), roofs: r(20, 40), color: r(25, 40), clusters: r(80, 95) });
     else if (look === 'districts') Object.assign(P, { cells: r(26, 36), height: r(11, 16), district: r(11, 16), towers: r(20, 35), rows: r(50, 75), density: r(90, 98), roofs: r(35, 60), color: r(30, 45), clusters: r(70, 90) });
     else if (look === 'colorful') Object.assign(P, { cells: r(16, 22), height: r(8, 12), district: r(6, 10), towers: r(35, 55), rows: r(10, 25), color: r(55, 75), clusters: r(30, 55), roofs: r(25, 45) });
-    else if (look === 'blocks') Object.assign(P, { cells: r(14, 20), height: r(5, 7), district: r(8, 12), towers: r(0, 5), rows: r(50, 75), density: r(96, 100), setbacks: r(0, 15), roofs: r(5, 20), color: r(85, 100), clusters: r(30, 60), faces: 'solid', outlines: 'all', lines: r(1.2, 1.8), shade: r(12, 22) });
-    else Object.assign(P, { cells: r(13, 18), height: r(6, 8), district: r(6, 10), towers: 0, rows: r(0, 15), density: r(95, 100), setbacks: r(0, 10), roofs: r(25, 45), color: r(35, 55), clusters: r(75, 92), faces: 'solid', accents: 1, outlines: 'all', lines: r(0.9, 1.4), shade: r(10, 20) });
+    else if (look === 'blocks') Object.assign(P, { cells: r(14, 20), height: r(5, 7), district: r(8, 12), towers: r(0, 5), rows: r(50, 75), density: r(96, 100), setbacks: r(0, 15), roofs: r(5, 20), color: r(85, 100), clusters: r(30, 60), faces: 'solid', lines: r(1.2, 1.8), shade: r(12, 22) });
+    else Object.assign(P, { cells: r(13, 18), height: r(6, 8), district: r(6, 10), towers: 0, rows: r(0, 15), density: r(95, 100), setbacks: r(0, 10), roofs: r(25, 45), color: r(35, 55), clusters: r(75, 92), faces: 'solid', accents: 1, lines: r(0.9, 1.4), shade: r(10, 20) });
     if (rand() < 0.12 && (look === 'downtown' || look === 'districts' || look === 'colorful')) P.streets = pick([0.5, 0.75, 1]);
     return P;
   }
