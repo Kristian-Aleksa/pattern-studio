@@ -74,7 +74,9 @@
 
 <!-- Your palettes, kept variations and last settings live here when you use "Save app copy". -->
 <script id="pl-user-data" type="application/json">{}</script>
-<script>
+<!-- The pattern engine: the styles and what draws them. The page runs it, and the Home previews' background
+     threads each run a copy of it (built from this block's text, see ui/app.js), so it must not need the page. -->
+<script id="pl-engine">
 /*@inline core/pl.js*/
 /*@inline core/rng.js*/
 /*@inline core/noise.js*/
@@ -129,11 +131,20 @@
 /*@inline tools/jenga.js*/
 /*@inline tools/bands.js*/
 /*@inline tools/grid.js*/
+/*@inline tools/artery.js*/
+/*@inline tools/chips.js*/
+/*@inline tools/flash.js*/
+/*@inline tools/notepad.js*/
+/*@inline tools/dots.js*/
 /*@inline tools/metropolis.js*/
-/*@inline tools/glass.js*/
 /*@inline tools/net.js*/
 /*@inline tools/vector.js*/
-/*@inline tools/dots.js*/
+/*@inline tools/wave.js*/
+/*@inline tools/glass.js*/
+/*@inline core/frame.js*/
+/*@inline core/worker.js*/
+</script>
+<script>
 /*@inline ui/app.js*/
 </script>
 </body>

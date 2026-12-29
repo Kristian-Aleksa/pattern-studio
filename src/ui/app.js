@@ -100,18 +100,14 @@ PL.app = (() => {
   $('#modal').addEventListener('mousedown', (e) => { if (e.target.id === 'modal' && !recording) modal.close(); });
 
   /* -------------------------------------------------------------- constants */
-  const RATIOS = [
-    ['1:1', 1, 1, 'Square 1:1'], ['4:5', 4, 5, 'Portrait 4:5'], ['3:4', 3, 4, 'Portrait 3:4'], ['2:3', 2, 3, 'Portrait 2:3'],
-    ['9:16', 9, 16, 'Story 9:16'], ['5:4', 5, 4, 'Landscape 5:4'], ['4:3', 4, 3, 'Landscape 4:3'], ['3:2', 3, 2, 'Landscape 3:2'],
-    ['16:9', 16, 9, 'Wide 16:9'], ['2:1', 2, 1, 'Wide 2:1'], ['4:1', 4, 1, 'Banner 4:1'], ['custom', 0, 0, 'Custom size…'],
-  ];
+  // the output's shapes, the frame drawing and General's Rotation and Size: core/frame.js
+  const { RATIOS, ratioWH, frameAspect, exportDims, viewOf, viewBox, renderInto } = PL.frame;
   const SIZES = [1080, 1600, 2048, 3000, 4096];
-  const MAX_AREA = 16777216; // Safari's canvas limit (4096 x 4096)
   const OUTPUT_DEFAULTS = { ratio: '1:1', size: 2048, cw: 1584, ch: 396, render: 'smooth', transparent: false, videoSize: 1080, loops: 3 };
   // a style's longest loop (frames): 240, or its own loop if that is longer; and its export settings to start with
   const maxFrames = (tl) => Math.max(240, (tl.defaults.anim && tl.defaults.anim.frames) | 0);
   const outputDefaults = (tl) => Object.assign({}, OUTPUT_DEFAULTS, tl.defaults.output);
-  const FIRST_SEEDS = { sonar: 642061, culture: 9, cipher: 5, dahlia: 7, coral: 3, whorl: 13, splice: 31, filament: 24, stipple: 654102, rise: 1, prism: 103116, motley: 386649, warp: 1, stitch: 25, quilt: 12, modular: 414828, husk: 2, mist: 3, atlas: 1420, strand: 8, sear: 20, crowd: 10, aura: 2, cobble: 5, brush: 153043, topographic: 14, vein: 9, station: 29, fuzz: 25, flow: 818223, static: 2, tone: 8, coin: 62, terrain: 13, neon: 218946, figure: 12, merge: 540591, ratio: 251388, block: 484, cell: 14, circle: 406425, saturn: 881670, node: 680611, jenga: 7609, bands: 583471, grid: 864871, metropolis: 21704, glass: 3871, net: 313614, vector: 110051, dots: 394614 };
+  const FIRST_SEEDS = { sonar: 642061, culture: 9, cipher: 5, dahlia: 7, coral: 3, whorl: 13, splice: 31, filament: 24, stipple: 654102, rise: 1, prism: 103116, motley: 386649, warp: 1, stitch: 25, quilt: 12, modular: 414828, husk: 2, mist: 3, atlas: 1420, strand: 8, sear: 20, crowd: 10, aura: 2, cobble: 5, brush: 153043, topographic: 14, vein: 9, station: 29, fuzz: 25, flow: 818223, static: 2, tone: 8, coin: 62, terrain: 13, neon: 218946, figure: 12, merge: 540591, ratio: 251388, block: 484, cell: 14, circle: 406425, saturn: 881670, node: 680611, jenga: 7609, bands: 583471, grid: 864871, metropolis: 21704, glass: 3871, net: 313614, vector: 110051, dots: 394614, artery: 969777, flash: 135366, notepad: 314155, wave: 250, chips: 235305 };
   const firstSeed = (id) => FIRST_SEEDS[id] || 1; // the seed of each tool's default look
   // the frame of its loop each tool's default look shows (on its card, and when it opens): frame 1, unless the
   // tool names another (defaults.frame), within the loop of st (the look)
@@ -359,42 +355,6 @@ PL.app = (() => {
   let dragging = false;
   let viewW = 0, viewH = 0;
 
-  function ratioWH(o) {
-    if (o.ratio === 'custom') return [clamp(o.cw | 0, 16, 8192), clamp(o.ch | 0, 16, 8192)];
-    const r = RATIOS.find((x) => x[0] === o.ratio) || RATIOS[0];
-    return [r[1], r[2]];
-  }
-
-  // The exact shape (width / height) of the frame a canvas shows. Preview canvases, thumbnails and
-  // some export sizes are a pixel off the ratio, which can tip a tool that counts whole cells onto a
-  // different row count than the export (Quilt's 58 cells at 4:3 are 43.5 rows: 44 in the file, 43
-  // on an 810 x 607 artboard). So: the frame's own ratio when the canvas is that shape, else the
-  // nearest standard ratio within a pixel or so (the home cards are 4:3), else the canvas's.
-  function frameAspect(o, W, H) {
-    const a = W / H, tol = a * (3 / W + 3 / H);
-    const [rw, rh] = ratioWH(o);
-    if (Math.abs(rw / rh - a) <= tol) return rw / rh;
-    let best = a, bd = tol;
-    for (const r of RATIOS) if (r[1] && Math.abs(r[1] / r[2] - a) <= bd) { bd = Math.abs(r[1] / r[2] - a); best = r[1] / r[2]; }
-    return best;
-  }
-
-  function capArea(W, H) {
-    const a = W * H;
-    if (a > MAX_AREA) {
-      const k = Math.sqrt(MAX_AREA / a);
-      return [Math.floor(W * k), Math.floor(H * k)];
-    }
-    return [W, H];
-  }
-
-  function exportDims(o) {
-    const [rw, rh] = ratioWH(o);
-    if (o.ratio === 'custom') return capArea(rw, rh);
-    const L = o.size;
-    return capArea(rw >= rh ? L : Math.round((L * rw) / rh), rw >= rh ? Math.round((L * rh) / rw) : L);
-  }
-
   function videoDims(o) {
     const [rw, rh] = ratioWH(o);
     const L = o.videoSize;
@@ -405,154 +365,10 @@ PL.app = (() => {
     return [W, H];
   }
 
-  // Pixel render: the picture drawn on a small canvas, one pixel per Pixel-size cell of the frame (pixelGrid), then
-  // every pixel snapped to the nearest palette colour and the grid scaled up to the frame without smoothing
-  // (snapAndScale). Vector styles draw their shapes onto the grid (drawPixelated); pixel styles paint it
-  // (paintPixelated).
-  let pixCanvas = null;
-  function pixelGrid(W, H, st, unit) {
-    const px = Math.max(2, Math.round((st.fx.ditherPx || 2) * unit));
-    const sw = Math.ceil(W / px), sh = Math.ceil(H / px);
-    if (!pixCanvas) pixCanvas = document.createElement('canvas');
-    pixCanvas.width = sw; // (also clears it)
-    pixCanvas.height = sh;
-    return { px, sw, sh, pc: pixCanvas.getContext('2d', { willReadFrequently: true }) };
-  }
-  function drawPixelated(ctx, scene, W, H, st, unit, transparent, view) {
-    const grid = pixelGrid(W, H, st, unit), { px, sw, sh, pc } = grid;
-    if (view) { // General: the ground over everything, then the shapes turned and zoomed (the pixels stay square to the frame)
-      if (!transparent && scene.bg) { pc.fillStyle = scene.bg; pc.fillRect(0, 0, sw, sh); }
-      pc.save();
-      pc.setTransform(new DOMMatrix([1 / px, 0, 0, 1 / px, 0, 0]).multiply(viewMatrix(W, H, view)));
-      PL.render.drawScene(pc, scene, { transparent, ground: false });
-      pc.restore();
-    } else PL.render.drawScene(pc, scene, { transparent, scale: 1 / px });
-    // Translucent layers (shadows, overprints) are shading, not inks: snap to the solid inks only.
-    const pal = [scene.bg, ...scene.layers.filter((l) => l.opacity == null || l.opacity >= 1).flatMap((l) => (l.grad ? l.grad.stops : [l.fill]))].filter(Boolean).map(PL.color.hexToRgb);
-    snapAndScale(ctx, W, H, grid, pal, transparent);
-  }
-  // A pixel style: painted straight onto the grid (each cell one pixel), snapped to its palette
-  function paintPixelated(ctx, W, H, st, unit, transparent, view, paintTo) {
-    const grid = pixelGrid(W, H, st, unit), { sw, sh, pc } = grid;
-    const info = view ? paintView(pc, sw, sh, view, (c, map) => paintTo(c, map, sw, sh)) : paintTo(pc, undefined, sw, sh);
-    snapAndScale(ctx, W, H, grid, st.colors.map(PL.color.hexToRgb), transparent);
-    return info;
-  }
-  // Snap every pixel to the nearest palette colour (crisp, palette-exact pixel art), then scale the grid up
-  function snapAndScale(ctx, W, H, { px, sw, sh, pc }, pal, transparent) {
-    const img = pc.getImageData(0, 0, sw, sh);
-    const d = img.data;
-    const memo = new Map();
-    for (let i = 0; i < d.length; i += 4) {
-      if (transparent) {
-        if (d[i + 3] < 128) { d[i + 3] = 0; continue; }
-        d[i + 3] = 255;
-      }
-      const key = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
-      let best = memo.get(key);
-      if (best === undefined) {
-        let bd = Infinity;
-        best = 0;
-        for (let k = 0; k < pal.length; k++) {
-          const p = pal[k];
-          const dr = d[i] - p[0], dg = d[i + 1] - p[1], db = d[i + 2] - p[2];
-          const dd = dr * dr * 0.3 + dg * dg * 0.59 + db * db * 0.11;
-          if (dd < bd) { bd = dd; best = k; }
-        }
-        memo.set(key, best);
-      }
-      const p = pal[best];
-      d[i] = p[0]; d[i + 1] = p[1]; d[i + 2] = p[2];
-    }
-    pc.putImageData(img, 0, 0);
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(pixCanvas, 0, 0, sw * px, sh * px);
-    ctx.restore();
-  }
-
-  // Scene cache for the preview: once a loop has played, frames only need re-rasterizing,
-  // and colour / effect / output tweaks never rebuild the geometry.
-  const sceneCache = { key: '', frames: new Map() };
-  // region: the part of the world to cover (General's Rotation and Size; none: the frame)
-  function buildScene(tl, st, W, H, f, frames, useCache, preview, aspect, region) {
-    const refL = Math.max(...exportDims(st.output));
-    const transparent = !!st.output.transparent;
-    const make = () => tl.build({ W, H, aspect, seed: st.seed, p: st.params, colors: st.colors, t: f / frames, anim: st.anim, crisp: !preview, refL, region, transparent });
-    if (!useCache || tl.recolorable === false) return make();
-    const key = JSON.stringify([st.tool, st.seed, st.params, st.anim.amount, frames, W, H, aspect, st.colors.length, !!preview, refL, region || 0, transparent]);
-    if (key !== sceneCache.key) { sceneCache.key = key; sceneCache.frames.clear(); }
-    let scene = sceneCache.frames.get(f);
-    if (scene) return PL.render.recolor(scene, st.colors);
-    scene = make();
-    if (sceneCache.frames.size >= 72) sceneCache.frames.delete(sceneCache.frames.keys().next().value);
-    sceneCache.frames.set(f, scene);
-    return scene;
-  }
-
-  // General → Rotation and Size. The frame shows the pattern's world (measured in the frame's own units:
-  // the frame is [0, W] x [0, H] at Size 100 %) turned about the frame's centre (clockwise for positive
-  // angles) and zoomed in or out, and every style draws whatever part of that world the frame then shows:
-  // zoomed out, more of the same pattern (never a repeat); zoomed in, drawn again at full detail. Dither
-  // and Grain come after, so they never turn or scale. Nothing about the pattern itself changes.
+  // General → Rotation and Size (the frame turned and zoomed, see core/frame.js): its sliders' ranges and defaults
   const VIEW = { rotate: [-180, 180, 0], size: [25, 400, 100] };
-  function viewOf(st) {
-    const v = st.view;
-    if (!v) return null;
-    const rot = clamp(+v.rotate || 0, -180, 180), size = clamp(+v.size || 100, 25, 400);
-    return Math.abs(rot) % 360 === 0 && size === 100 ? null : { rotate: rot, z: size / 100 };
-  }
-  // world -> frame: about the frame's centre, turned, then zoomed
-  function viewMatrix(W, H, v) {
-    return new DOMMatrix().translate(W / 2, H / 2).rotate(v.rotate).scale(v.z).translate(-W / 2, -H / 2);
-  }
-  // the part of the world the frame shows (its bounding box, in frame units), a hair larger all round;
-  // z: frame pixels per world unit there (a style that samples finely can sample to match)
-  function viewBox(W, H, v) {
-    const th = (v.rotate * Math.PI) / 180, c = Math.abs(Math.cos(th)), s = Math.abs(Math.sin(th));
-    const hw = (c * W + s * H) / (2 * v.z) + 1 / v.z, hh = (s * W + c * H) / (2 * v.z) + 1 / v.z;
-    return { x0: W / 2 - hw, y0: H / 2 - hh, x1: W / 2 + hw, y1: H / 2 + hh, z: v.z };
-  }
-  // A vector style: the ground over the whole frame, then the shapes drawn straight through the turn and
-  // zoom (sharp at any Size).
-  function drawSceneView(ctx, W, H, scene, v, transparent) {
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (transparent || !scene.bg) ctx.clearRect(0, 0, W, H);
-    else { ctx.fillStyle = scene.bg; ctx.fillRect(0, 0, W, H); }
-    ctx.setTransform(viewMatrix(W, H, v));
-    PL.render.drawScene(ctx, scene, { transparent, ground: false });
-    ctx.restore();
-  }
-  // A pixel style paints the part of the world the frame shows at the frame's own resolution (so it is
-  // never stretched); a turned one paints its bounding box, then lays it into the frame turned.
-  let viewBase = null;
-  function paintView(ctx, W, H, v, paint) {
-    if (Math.abs(v.rotate) % 360 === 0) {
-      const s = 1 / v.z;
-      return paint(ctx, { cw: W, ch: H, s, x0: W / 2 - (W / 2) * s, y0: H / 2 - (H / 2) * s });
-    }
-    const b = viewBox(W, H, v), s = 1 / v.z;
-    const cw = Math.max(1, Math.ceil((b.x1 - b.x0) / s)), ch = Math.max(1, Math.ceil((b.y1 - b.y0) / s));
-    if (!viewBase) viewBase = document.createElement('canvas');
-    viewBase.width = cw; // (also clears it)
-    viewBase.height = ch;
-    const info = paint(viewBase.getContext('2d'), { cw, ch, s, x0: b.x0, y0: b.y0 });
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.setTransform(viewMatrix(W, H, v));
-    ctx.drawImage(viewBase, b.x0, b.y0, cw * s, ch * s);
-    ctx.restore();
-    if (cw * ch > 4e6) { viewBase.width = viewBase.height = 1; } // don't hold on to a file-sized canvas
-    return info;
-  }
-  // The same for a vector SVG: the ground over the frame, then the shapes in a turned and zoomed group,
-  // clipped to the frame. It stays vector.
+  // General's turn and zoom in a vector SVG: the ground over the frame, then the shapes in a turned and zoomed
+  // group, clipped to the frame. It stays vector.
   const fmt = (x) => +(+x).toFixed(4);
   function viewSVGBody(scene, W, H, v, transparent) {
     const inner = svgParts(PL.render.sceneToSVG(scene, { transparent: true })).inner; // the shapes, without the ground
@@ -567,46 +383,6 @@ PL.app = (() => {
     const tm = /^\s*(<title>[\s\S]*?<\/title>)/.exec(rest);
     if (tm) { title = tm[1]; rest = rest.slice(tm[0].length); }
     return { title, inner: rest.replace(/^\s+/, '') };
-  }
-
-  // Render one frame of a state into a 2D context of size W x H.
-  // Vector tools return a Scene (also used for SVG); raster tools paint pixels directly.
-  function renderInto(ctx, W, H, st, frame, opts = {}) {
-    const tl = PL.tools.get(st.tool);
-    const frames = Math.max(1, st.anim.frames | 0);
-    const f = ((frame % frames) + frames) % frames;
-    const transparent = !!st.output.transparent && !opts.opaque;
-    const unit = Math.max(W, H) / 1080;
-    const aspect = opts.aspect || frameAspect(st.output, W, H);
-    // the picture: a pixel style paints its canvas (map: the part of the world it shows, for General's
-    // Rotation and Size); a vector style builds its shapes over the region of the world the frame shows
-    const paintTo = (c, map, Wp = W, Hp = H) => { // (Wp x Hp: the Pixel render's small grid)
-      const refL = opts.preview ? Math.max(...exportDims(st.output)) : 0;
-      const r = tl.paint({ ctx: c, W: Wp, H: Hp, aspect, seed: st.seed, p: st.params, colors: st.colors, t: f / frames, anim: st.anim, frame: f, transparent, preview: !!opts.preview, refL, map });
-      return { count: (r && (r.count != null ? r.count : r.dots)) || 0, label: (r && r.label) || 'dots', text: r && r.status };
-    };
-    const view = viewOf(st);
-    let info;
-    if (tl.paint) {
-      if (st.output.render === 'pixel') info = paintPixelated(ctx, W, H, st, unit, transparent, view, paintTo);
-      else info = view ? paintView(ctx, W, H, view, paintTo) : paintTo(ctx, undefined);
-    }
-    else {
-      const scene = buildScene(tl, st, W, H, f, frames, !!opts.cache, !!opts.preview, aspect, view ? viewBox(W, H, view) : undefined);
-      if (st.output.render === 'pixel') drawPixelated(ctx, scene, W, H, st, unit, transparent, view);
-      else if (view) drawSceneView(ctx, W, H, scene, view, transparent);
-      else PL.render.drawScene(ctx, scene, { transparent });
-      info = { count: PL.render.countShapes(scene), label: 'shapes', text: scene.status, scene };
-    }
-    // Effects, the same for every style: Grain, then Dither (Mist's). Tools with print grain (stillGrain)
-    // keep it fixed, like paper; the others re-scatter it every frame like film. Dither cells follow the
-    // frame's short side (Pixel size 2 = 2 px when it is 713 px); on a Pixel render
-    // they are its pixels, so the two grids line up.
-    if (opts.fx !== false && PL.fx.isActive(st.fx)) {
-      const cell = st.output.render === 'pixel' ? Math.max(2, Math.round((st.fx.ditherPx || 2) * unit)) : PL.fx.ditherCell(st.fx, W, H);
-      PL.fx.apply(ctx, W, H, st.fx, { unit, cell, frame: tl.stillGrain ? 0 : f, seed: st.seed, colors: st.colors });
-    }
-    return info;
   }
 
   const GENS_H = 30; // the row of history dots under the artboard (the stage's padding-bottom in styles.css)
@@ -2034,32 +1810,6 @@ PL.app = (() => {
     el.replaceChildren(...dots);
   }
 
-  /* ------------------------------------------------------------ hover previews */
-  // Play a state's loop with draw(frame) while the pointer (or keyboard focus)
-  // rests on `el`, from frame f0 (its first: frame 1, or the style's own); back to it when the
-  // pointer leaves. (`el` carries the class "playing" meanwhile.)
-  function hoverLoop(el, draw, st, f0 = 0) {
-    let timer = 0, f = f0;
-    const wait = () => 1000 / Math.max(1, st.anim.fps || 12);
-    const start = () => {
-      if (timer || playAll) return; // Play previews already plays every card
-      el.classList.add('playing');
-      const step = () => { f = (f + 1) % Math.max(1, st.anim.frames | 0); draw(f); timer = setTimeout(step, wait()); };
-      timer = setTimeout(step, wait());
-    };
-    const stop = () => { clearTimeout(timer); timer = 0; el.classList.remove('playing'); if (f !== f0) { f = f0; draw(f0); } };
-    // Not on touch screens: there a tap would first count as hover, and some phones then skip the tap
-    // (the Home cards play there on their own, see moveCards).
-    if (!NO_HOVER) {
-      const leave = () => { if (!playAll) stop(); };
-      el.addEventListener('mouseenter', start);
-      el.addEventListener('mouseleave', leave);
-      el.addEventListener('focus', start);
-      el.addEventListener('blur', leave);
-    }
-    return { start, stop, get playing() { return !!timer; } };
-  }
-
   /* ------------------------------------------------------------ style menu */
   // The style switcher at the top of the settings: every style by name ([ and ] step to the previous / next one).
   let styleSel = null;
@@ -2178,12 +1928,10 @@ PL.app = (() => {
   }
 
   /* ------------------------------------------------------------ home page */
-  let cardAnims = [];
+  // Leaving Home (or drawing it again): its cards stop, and the background threads forget their looks.
   function stopCardAnimations() {
     cancelAnimationFrame(firstJob);
-    cardAnims.forEach((a) => a.stop());
-    cardAnims = [];
-    stopMovingCards();
+    stopPreviews();
     homeCards = [];
   }
 
@@ -2191,67 +1939,426 @@ PL.app = (() => {
   // is off when the site opens: the cards stand still and play when you point at one. Phones and tablets have
   // no button: there the cards on screen always play on their own. The choice holds while you move between
   // Home and the styles (nothing is stored).
-  let playAll = false, moving = null, homeCards = [];
-  // How the previews share the page's time: each screen refresh draws the cards due for at most PLAY_BUDGET_MS
-  // (on phones and tablets one card a refresh), and all of them together take at most PLAY_LOAD of the time (a
-  // card that takes long to draw waits in proportion, shared with the other cards in view).
-  const PLAY_BUDGET_MS = 8, PLAY_LOAD = { computer: 0.6, phone: 0.3 };
-  // While a phone's page scrolls (and this long after), the previews wait, so scrolling stays smooth.
+  let playAll = false, homeCards = [], cardSeq = 0;
+
+  // How a card plays: it steps through its loop at an even pace, the same number of frames each step (one, when the
+  // drawing keeps up), so its motion stays smooth and keeps its speed. Where the browser can, the frames are drawn
+  // in background threads (previewThreads): the page only shows the finished pictures, so it stays smooth however
+  // many cards play, and on a computer with several cores the cards are drawn side by side. Otherwise, or for a
+  // style a thread can't draw, the page draws them itself, in short turns between screen refreshes.
+  // Twice a second the cards playing are planned again: while they need more drawing than PLAY_USE of each thread's
+  // time (PLAY_LOAD of the page's, for the cards it draws itself), the heaviest play at 1 pixel per CSS pixel (softer,
+  // but moving, until they stop), then the slowest step through their loops in bigger strides, evenly.
+  const PLAY_USE = 0.8, PLAY_LOAD = { computer: 0.5, phone: 0.3 };
+  // a card asks for this many frames ahead of the one it shows, so one slow frame doesn't hold it up
+  const PLAY_AHEAD = 3;
+  // the page draws for at most this long each screen refresh (phones and tablets: one card a refresh)
+  const PLAY_BUDGET_MS = 12;
+  // While a phone's page scrolls (and this long after), the cards the page draws itself wait, so scrolling stays smooth.
   const SCROLL_REST_MS = 180;
   let scrolledAt = -1e9;
   const scrolled = () => { scrolledAt = performance.now(); };
   document.addEventListener('scroll', scrolled, { passive: true, capture: true });
   document.addEventListener('touchmove', scrolled, { passive: true, capture: true });
-  // One timer draws the cards in view (cards scrolled away rest). A card draws a new frame when one is due (each
-  // card's frame comes from the time and its own fps, so its motion keeps its speed), but never sooner than its
-  // drawing time allows within the previews' share of the time: a heavy style steps through its loop in bigger
-  // strides, evenly, instead of stalling the page. The cards due take turns.
-  function moveCards(items) {
-    stopMovingCards();
-    const phone = NO_HOVER, load = phone ? PLAY_LOAD.phone : PLAY_LOAD.computer;
-    const inView = new Set();
-    let obs = null;
-    if (typeof IntersectionObserver === 'undefined') items.forEach((x) => inView.add(x));
-    else {
-      const byCard = new Map(items.map((x) => [x.card, x]));
-      obs = new IntersectionObserver((entries) => {
-        for (const e of entries) {
-          const x = byCard.get(e.target);
-          if (x && e.isIntersecting) inView.add(x); else if (x) inView.delete(x);
+
+  // The background threads: workers, each running a copy of the pattern engine (the page's #pl-engine block, see
+  // core/worker.js). One starts when Home first shows (for the card under the pointer); pointing at Play previews
+  // (and on phones and tablets, Home itself) starts the rest: half the computer's cores, at most 4 (2 on phones and
+  // tablets). They stay for the visit. If they can't start (an older browser, or a page that doesn't allow them), the
+  // page draws every card itself.
+  const previewThreads = (() => {
+    const can = typeof Worker === 'function' && typeof OffscreenCanvas === 'function' && typeof Blob === 'function'
+      && !!(window.URL && URL.createObjectURL);
+    const list = [], on = {};
+    let url = '', broken = !can, crashes = 0, jobSeq = 0;
+    const most = () => clamp(Math.floor(((navigator.hardwareConcurrency | 0) || 2) / 2), 1, NO_HOVER ? 2 : 4);
+    function spawn() {
+      try {
+        if (!url) {
+          const eng = document.getElementById('pl-engine');
+          if (!eng || !eng.textContent) throw new Error('no engine');
+          url = URL.createObjectURL(new Blob(['self.window = self;\n', eng.textContent], { type: 'text/javascript' }));
         }
-      }, { rootMargin: phone ? '0px' : '25% 0px' });
-      items.forEach((x) => obs.observe(x.card));
+        const t = { w: new Worker(url), ready: false, jobs: new Map(), looks: new Set(), timer: 0 };
+        t.w.onmessage = (e) => receive(t, e.data || {});
+        t.w.onerror = (e) => { if (e && e.preventDefault) e.preventDefault(); drop(t); };
+        t.timer = setTimeout(() => { if (!t.ready) drop(t); }, 15000);
+        list.push(t);
+      } catch (e) { broken = true; }
     }
-    items.forEach((x) => x.card.classList.add('playing'));
-    const t0 = performance.now();
-    let turn = 0, raf = 0;
-    const tick = (now) => {
-      raf = requestAnimationFrame(tick);
-      if (phone && now - scrolledAt < SCROLL_REST_MS) return; // (scrolling: wait)
-      const due = [...inView].filter((x) => !x.card.hidden && now >= (x.nextAt || 0));
-      if (!due.length) return;
-      const shown = inView.size, until = performance.now() + (phone ? 0 : PLAY_BUDGET_MS);
-      for (let k = 0; k < due.length; k++) {
-        if (k && performance.now() > until) break;
-        const x = due[(turn + k) % due.length];
-        const f = ((x.start | 0) + Math.floor((Math.max(0, now - t0) / 1000) * Math.max(1, x.st.anim.fps || 12))) % Math.max(1, x.st.anim.frames | 0);
-        if (f === x.frame) continue;
-        const a = performance.now();
-        x.draw(f); x.frame = f;
-        const c = performance.now() - a;
-        x.cost = x.cost ? x.cost * 0.7 + c * 0.3 : c;
-        x.nextAt = now + (x.cost * shown) / load;
+    // A thread that fails: the frames it had go back to their cards. One that never starts (or a third failure) and
+    // the page draws everything itself.
+    function drop(t) {
+      clearTimeout(t.timer);
+      try { t.w.terminate(); } catch (e) { /* gone already */ }
+      const i = list.indexOf(t);
+      if (i < 0) return;
+      list.splice(i, 1);
+      if (!t.ready || ++crashes >= 3) broken = true;
+      const jobs = [...t.jobs.values()];
+      t.jobs.clear();
+      jobs.forEach((j) => on.lost(j));
+      on.change();
+    }
+    function receive(t, m) {
+      if (m.type === 'ready') { t.ready = true; clearTimeout(t.timer); on.change(); return; }
+      const j = t.jobs.get(m.job);
+      if (!j) { if (m.pic) m.pic.close(); return; }
+      t.jobs.delete(m.job);
+      if (m.type === 'frame') on.done(j, m.pic, m.ms);
+      else on.failed(j);
+    }
+    // a frame to draw (j: its card x, frame f, size W x H); the card's look goes first, the first time
+    function send(t, j) {
+      if (!t.looks.has(j.x.key)) { t.w.postMessage({ type: 'look', id: j.x.key, st: j.x.st }); t.looks.add(j.x.key); }
+      const id = ++jobSeq;
+      j.t = t;
+      t.jobs.set(id, j);
+      t.w.postMessage({ type: 'frame', job: id, id: j.x.key, frame: j.f, W: j.W, H: j.H });
+    }
+    return {
+      on, send, most,
+      get list() { return list; },
+      get ready() { return list.filter((t) => t.ready); },
+      want(n) { n = Math.min(n, most()); while (!broken && list.length < n) spawn(); },
+      forget(keys) { for (const t of list) for (const k of keys) if (t.looks.delete(k)) t.w.postMessage({ type: 'forget', id: k }); },
+    };
+  })();
+
+  // The previews playing. A card playing has x.play: { F frames, fps, s (its stride: frames a step), iv (ms a step),
+  // d (its density: pixels per CSS pixel), low (it has dropped to 1), next (the frame it shows next) and due (when),
+  // ready (frames drawn ahead, by frame), asked (frames on their way), gen (frames asked for before a change of
+  // density are let go), t (its thread; none: the page draws it), and when its plan changed (see setPlan) }. A card
+  // that has stopped and needs its first frame back has x.still: { gen, d, asked }.
+  const pv = { raf: 0, obs: null, all: false, gen: 0, planAt: 0, sizedAt: 0, resized: false };
+  window.addEventListener('resize', () => { pv.resized = true; });
+  const fullDpr = (x) => Math.min(x.dpr, window.devicePixelRatio || 1);
+  function measureCard(x) { const r = x.canvas.getBoundingClientRect(); x.cssW = r.width; x.cssH = r.height; }
+  const cardWH = (x, d) => [Math.max(40, Math.round(x.cssW * d)), Math.max(30, Math.round(x.cssH * d))];
+  // a frame drawn on the page (into the card's own canvas), or a finished picture from a thread
+  function drawLocal(x, f, d) {
+    const [W, H] = cardWH(x, d);
+    if (x.canvas.width !== W) x.canvas.width = W;
+    if (x.canvas.height !== H) x.canvas.height = H;
+    try { renderInto(x.ctx, W, H, x.st, f, { preview: true, opaque: true }); } catch (e) { /* decorative */ }
+    x.frame = f; x.shownD = d;
+  }
+  function showPic(x, f, pic, d) {
+    const c = x.canvas, g = x.ctx;
+    if (c.width !== pic.width) c.width = pic.width;
+    if (c.height !== pic.height) c.height = pic.height;
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, c.width, c.height);
+    g.drawImage(pic, 0, 0);
+    g.restore();
+    pic.close();
+    x.frame = f; x.shownD = d;
+  }
+  // How long a card takes to draw a frame at density d, in a thread ('w') or on the page ('p'): the middle of its
+  // last five times (the quickest of fewer: its first frames are drawn cold); else a guess from what is known (a
+  // quarter of the pixels takes about half as long).
+  function noteCost(x, where, d, ms) {
+    const k = where + d, L = x.ms[k] || (x.ms[k] = []);
+    L.push(ms);
+    if (L.length > 5) L.shift();
+  }
+  const middle = (L) => { const s = L.slice().sort((a, b) => a - b); return s[s.length >> 1]; };
+  const typical = (L) => (L.length < 3 ? Math.min(...L) : middle(L));
+  function costOf(x, where, d) {
+    const k = where + d;
+    if (x.ms[k]) return typical(x.ms[k]);
+    for (const w of [where, where === 'w' ? 'p' : 'w']) {
+      for (const key of Object.keys(x.ms)) {
+        if (key[0] !== w) continue;
+        const r = d / +key.slice(1);
+        return typical(x.ms[key]) * (0.3 + 0.7 * r * r);
       }
-      turn = (turn + 1) % due.length;
-    };
-    raf = requestAnimationFrame(tick);
-    moving = {
-      stop() {
-        cancelAnimationFrame(raf);
-        if (obs) obs.disconnect();
-        items.forEach((x) => { x.card.classList.remove('playing'); x.nextAt = 0; if (x.frame >= 0 && x.frame !== (x.start | 0)) { x.frame = x.start | 0; x.draw(x.frame); } });
-      },
-    };
+    }
+    return 8;
+  }
+  const measured = (x, where, d) => (x.ms[where + d] || []).length >= 3;
+
+  function startCard(x) {
+    if (x.play || x.card.hidden || x.dead) return;
+    const F = Math.max(1, x.st.anim.frames | 0), fps = Math.max(1, x.st.anim.fps || 12), now = performance.now();
+    const from = x.frame >= 0 ? x.frame : x.start;
+    measureCard(x);
+    x.still = null; // (a first frame on its way back isn't needed now)
+    x.play = { F, fps, s: 1, iv: 1000 / fps, d: fullDpr(x), low: false, next: (from + 1) % F, due: now + 1000 / fps, ready: new Map(), asked: new Set(), gen: ++pv.gen, t: null, began: now, planned: now, upAt: -1e9, hold: 3000, sped: false };
+    x.card.classList.add('playing');
+    pv.planAt = 0; // (planned again at the next refresh)
+    playSoon();
+  }
+  // still: back to its first frame (at its full density), unless it shows that already
+  function stopCard(x, still) {
+    const p = x.play;
+    if (!p) return;
+    x.play = null;
+    for (const pic of p.ready.values()) pic.close();
+    x.card.classList.remove('playing');
+    if (p.t) x.lastT = p.t;
+    if (still) wantStill(x);
+    pv.planAt = 0;
+    playSoon();
+  }
+  function wantStill(x) {
+    if (x.dead || x.frame < 0 || (x.frame === x.start && x.shownD === fullDpr(x))) return;
+    x.still = { gen: ++pv.gen, d: fullDpr(x), asked: false };
+    playSoon();
+  }
+  // its next step: on time, the same pace; late (more than half a step), it carries on from now, without hurrying
+  function advance(p, now) {
+    p.next = (p.next + p.s) % p.F;
+    p.due += p.iv;
+    if (p.due < now + p.iv * 0.5) p.due = now + p.iv;
+  }
+  function setPlan(x, d, s) {
+    const p = x.play;
+    if (d < fullDpr(x)) p.low = true;
+    if (p.d === d && p.s === s) return;
+    const now = performance.now();
+    // (slowed down again after its first plans: it waits a while before it speeds up, twice as long each time it
+    // sped up too soon)
+    if (s > p.s && now - p.began > 2000) { p.upAt = now; if (p.sped) p.hold = Math.min(30000, p.hold * 2); }
+    if (s !== p.s) p.sped = s < p.s;
+    const sharp = p.d !== d;
+    p.d = d; p.s = s; p.iv = (1000 * s) / p.fps; p.planned = now;
+    // (the frames drawn ahead, or on their way, that the new plan doesn't show are let go; all of them at a new density)
+    if (sharp) p.gen = ++pv.gen;
+    for (const [f, pic] of p.ready) if (sharp || !ahead(p, f)) { pic.close(); p.ready.delete(f); }
+    for (const f of p.asked) if (sharp || !ahead(p, f)) p.asked.delete(f);
+  }
+  // whether frame f is one of the next few a playing card shows
+  function ahead(p, f) {
+    for (let k = 0; k < PLAY_AHEAD; k++) if ((p.next + k * p.s) % p.F === f) return true;
+    return false;
+  }
+
+  // The plan: which thread draws each card (it keeps its thread, whose caches know it; a new one goes to the
+  // thread with the least to do, and one moves when a thread has too much), then each thread's cards (and the
+  // page's) fitted into their share of its time.
+  function replan(now) {
+    pv.planAt = now;
+    const live = homeCards.filter((x) => x.play), ts = previewThreads.ready;
+    const load = new Map(ts.map((t) => [t, 0]));
+    const need = (x, d) => costOf(x, 'w', d) * x.play.fps; // (at its loop's own rate)
+    for (const x of live) {
+      const p = x.play;
+      if (x.local || !ts.includes(p.t)) p.t = null;
+      if (p.t) load.set(p.t, load.get(p.t) + need(x, p.d));
+    }
+    if (ts.length) {
+      const fresh = live.filter((x) => !x.play.t && !x.local).sort((a, b) => need(b, b.play.d) - need(a, a.play.d));
+      for (const x of fresh) {
+        let best = ts[0];
+        for (const t of ts) if (load.get(t) < load.get(best)) best = t;
+        x.play.t = best;
+        x.play.asked.clear(); // (from here on its frames come from its thread)
+        load.set(best, load.get(best) + need(x, x.play.d));
+      }
+    }
+    // and while a thread has more than it can do and another less, a card moves over (the one that evens them most)
+    for (let n = 0; n < live.length; n++) {
+      let most = null, least = null;
+      for (const t of ts) { if (!most || load.get(t) > load.get(most)) most = t; if (!least || load.get(t) < load.get(least)) least = t; }
+      if (!most || most === least || load.get(most) <= 1000 * PLAY_USE) break;
+      const gap = load.get(most) - load.get(least);
+      let pick = null;
+      for (const x of live) if (x.play.t === most && need(x, x.play.d) < gap && (!pick || need(x, x.play.d) > need(pick, pick.play.d))) pick = x;
+      if (!pick) break;
+      const w = need(pick, pick.play.d);
+      load.set(most, load.get(most) - w); load.set(least, load.get(least) + w);
+      pick.play.t = least;
+      pick.play.asked.clear(); // (frames on their way from the old thread are let go; those drawn already are kept)
+    }
+    for (const t of ts) fit(live.filter((x) => x.play.t === t), 'w', 1000 * PLAY_USE);
+    fit(live.filter((x) => !x.play.t), 'p', 1000 * (NO_HOVER ? PLAY_LOAD.phone : PLAY_LOAD.computer));
+  }
+  // Cards sharing a thread (or the page): their densities and strides, so their drawing fits in cap ms a second.
+  // While they need more at their loops' own rates, the heaviest (those needing more than an even share) drop to 1
+  // pixel per CSS pixel, once their drawing times are known. Then, while they need more (a tenth over is let be),
+  // the card taking the most time steps in a bigger stride: so the quick cards keep their loops' own rate and the
+  // slow ones share what's left. With room to spare (a fifth of cap, so it doesn't see-saw), the card that adds the
+  // least time steps in a smaller stride again, once its plan has held for a second (3 seconds or more after it had
+  // to slow down, see setPlan).
+  function fit(xs, where, cap) {
+    if (!xs.length) return;
+    const d = new Map(), c = new Map(), s = new Map();
+    for (const x of xs) { d.set(x, x.play.low ? 1 : fullDpr(x)); c.set(x, costOf(x, where, d.get(x))); s.set(x, x.play.s); }
+    const use = (x) => (c.get(x) * x.play.fps) / s.get(x), full = (x) => c.get(x) * x.play.fps;
+    const most = (x) => Math.max(1, Math.floor(x.play.F / 4)); // (its biggest stride: four frames a loop at least)
+    // (densities: by what the cards need at their loops' own rate)
+    let need = xs.reduce((sum, x) => sum + full(x), 0);
+    if (need > cap) {
+      const heavy = xs.filter((x) => d.get(x) > 1 && full(x) > cap / xs.length).sort((a, b) => full(b) - full(a)); // (more than an even share)
+      for (const x of heavy) {
+        if (need <= cap || !measured(x, where, d.get(x))) break; // (the heaviest first: wait until it's measured)
+        need -= full(x);
+        d.set(x, 1); c.set(x, costOf(x, where, 1));
+        need += full(x);
+      }
+    }
+    let total = xs.reduce((sum, x) => sum + use(x), 0);
+    while (total > cap * (xs.some((x) => x.play.s !== s.get(x)) ? 1 : 1.1)) { // (once one slows, down to cap)
+      let top = null;
+      for (const x of xs) if (s.get(x) < most(x) && (!top || use(x) > use(top))) top = x;
+      if (!top) break;
+      total -= use(top);
+      s.set(top, s.get(top) + 1);
+      total += use(top);
+    }
+    const now = performance.now();
+    for (;;) {
+      let pick = null, add = Infinity;
+      for (const x of xs) {
+        const k = s.get(x);
+        if (k <= 1 || now - x.play.planned < 1000 || now - x.play.upAt < x.play.hold) continue;
+        const more = c.get(x) * x.play.fps * (1 / (k - 1) - 1 / k);
+        if (more < add) { add = more; pick = x; }
+      }
+      if (!pick || total + add > cap * 0.8) break;
+      s.set(pick, s.get(pick) - 1);
+      total += add;
+    }
+    for (const x of xs) setPlan(x, d.get(x), s.get(x));
+  }
+
+  // The threads' next jobs: each thread holds two at most (one drawing, one waiting), the frame due soonest among
+  // its cards first; a still card's first frame counts as due now.
+  function dispatch(now) {
+    for (const t of previewThreads.list) {
+      if (!t.ready) continue;
+      while (t.jobs.size < 2) {
+        const j = nextJob(t, now);
+        if (!j) break;
+        previewThreads.send(t, j);
+      }
+    }
+  }
+  function nextJob(t, now) {
+    let best = null, bestDue = Infinity;
+    for (const x of homeCards) {
+      const p = x.play;
+      if (p) {
+        if (p.t !== t) continue;
+        for (let k = 0; k < PLAY_AHEAD; k++) {
+          const f = (p.next + k * p.s) % p.F;
+          if (p.ready.has(f) || p.asked.has(f)) continue;
+          const due = p.due + k * p.iv;
+          if (due < bestDue) { bestDue = due; best = { x, f, d: p.d, gen: p.gen, still: false }; }
+          break;
+        }
+      } else if (x.still && !x.still.asked && !x.local && (x.lastT === t || !previewThreads.ready.includes(x.lastT)) && now < bestDue) {
+        bestDue = now; best = { x, f: x.start, d: x.still.d, gen: x.still.gen, still: true };
+      }
+    }
+    if (!best) return null;
+    const x = best.x;
+    if (best.still) { x.still.asked = true; x.lastT = t; } else x.play.asked.add(best.f);
+    [best.W, best.H] = cardWH(x, best.d);
+    return best;
+  }
+  previewThreads.on.done = (j, pic, ms) => {
+    const x = j.x;
+    if (!x.dead) noteCost(x, 'w', j.d, ms);
+    if (j.still) {
+      if (!x.play && x.still && x.still.gen === j.gen) { showPic(x, j.f, pic, j.d); x.still = null; } else pic.close();
+    } else {
+      const p = x.play;
+      if (p && p.gen === j.gen && p.t === j.t && p.asked.delete(j.f) && ahead(p, j.f)) p.ready.set(j.f, pic); else pic.close();
+    }
+    dispatch(performance.now());
+    playSoon();
+  };
+  // a style a thread can't draw: the page draws that card from now on
+  previewThreads.on.failed = (j) => { j.x.local = true; previewThreads.on.lost(j); };
+  previewThreads.on.lost = (j) => {
+    const x = j.x, p = x.play;
+    if (j.still) { if (x.still && x.still.gen === j.gen) x.still.asked = false; }
+    else if (p && p.t === j.t) {
+      p.asked.delete(j.f);
+      if (x.local) { p.t = null; for (const pic of p.ready.values()) pic.close(); p.ready.clear(); p.asked.clear(); }
+    }
+    pv.planAt = 0;
+    playSoon();
+  };
+  previewThreads.on.change = () => { pv.planAt = 0; playSoon(); }; // (a thread is ready, or gone: plan again)
+
+  function playSoon() { if (!pv.raf && page === 'home' && homeCards.length) pv.raf = requestAnimationFrame(playTick); }
+  function playTick(now) {
+    pv.raf = 0;
+    if (page !== 'home') return;
+    const live = [];
+    for (const x of homeCards) {
+      if (x.play && x.card.hidden) stopCard(x, false); // (searched away)
+      if (x.play) live.push(x);
+    }
+    // the cards' sizes, read before anything is drawn this refresh: twice a second, or after a resize
+    if (pv.resized || now - pv.sizedAt > 500) { pv.resized = false; pv.sizedAt = now; live.forEach(measureCard); }
+    if (now - pv.planAt > 500) replan(now);
+    dispatch(now);
+    // the frames from the threads that are due
+    for (const x of live) {
+      const p = x.play;
+      if (!p.t || now < p.due) continue;
+      const pic = p.ready.get(p.next);
+      if (!pic) continue; // (not drawn yet: it waits for it)
+      p.ready.delete(p.next);
+      showPic(x, p.next, pic, p.d);
+      advance(p, now);
+    }
+    // the cards the page draws itself: the due ones, the longest waiting first, within this refresh's budget; then
+    // still cards' first frames when no thread can draw them
+    if (!(NO_HOVER && now - scrolledAt < SCROLL_REST_MS)) {
+      const due = live.filter((x) => !x.play.t && now >= x.play.due).sort((a, b) => a.play.due - b.play.due);
+      const until = performance.now() + (NO_HOVER ? 0 : PLAY_BUDGET_MS);
+      let k = 0;
+      for (; k < due.length; k++) {
+        if (k && performance.now() > until) break;
+        const x = due[k], p = x.play, a = performance.now();
+        drawLocal(x, p.next, p.d);
+        noteCost(x, 'p', p.d, performance.now() - a);
+        advance(p, now);
+      }
+      const threads = previewThreads.ready.length > 0;
+      for (const x of homeCards) {
+        if (!x.still || x.still.asked || (threads && !x.local)) continue;
+        if (k++ && performance.now() > until) break;
+        drawLocal(x, x.start, x.still.d);
+        x.still = null;
+      }
+    }
+    if (homeCards.some((x) => x.play || (x.still && !x.still.asked))) playSoon();
+  }
+
+  // Every card in view playing (Play previews, or a phone or tablet), or still cards that play when you point at
+  // one. Cards scrolled away rest where they are, and play on from there when they come back.
+  function setPlayAll(all) {
+    if (pv.obs) { pv.obs.disconnect(); pv.obs = null; }
+    pv.all = all;
+    for (const x of homeCards) { if (x.play) stopCard(x, !all); else if (!all) wantStill(x); }
+    if (!all) return;
+    previewThreads.want(previewThreads.most());
+    if (typeof IntersectionObserver === 'undefined') { homeCards.forEach(startCard); return; }
+    const byCard = new Map(homeCards.map((x) => [x.card, x]));
+    pv.obs = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        const x = byCard.get(e.target);
+        if (x && e.isIntersecting) startCard(x); else if (x) stopCard(x, false);
+      }
+    });
+    homeCards.forEach((x) => pv.obs.observe(x.card));
+  }
+  function stopPreviews() {
+    if (pv.obs) { pv.obs.disconnect(); pv.obs = null; }
+    cancelAnimationFrame(pv.raf);
+    pv.raf = 0;
+    for (const x of homeCards) {
+      if (x.play) for (const pic of x.play.ready.values()) pic.close();
+      x.play = null; x.still = null; x.dead = true;
+    }
+    previewThreads.forget(homeCards.map((x) => x.key));
   }
   // The cards' first frames: the ones on screen first, then the rest a few each screen refresh (for at most a
   // few milliseconds), so Home shows and scrolls at once.
@@ -2266,12 +2373,15 @@ PL.app = (() => {
       const until = performance.now() + (NO_HOVER ? 12 : 30);
       while (k < queue.length) {
         const x = queue[k++];
-        if (x.frame < 0) {
+        if (x.frame < 0 && !x.play && !x.card.hidden) { // (a card searched away: when it shows again)
+          measureCard(x);
           const a = performance.now();
-          x.draw(x.start); x.frame = x.start;
+          drawLocal(x, x.start, fullDpr(x));
+          const ms = performance.now() - a;
           // on a phone a style that takes long to draw plays at the screen's plain density: the heavy ones are the
           // soft, blurry ones, which look the same, and it halves their drawing
-          if (NO_HOVER && x.dpr > 1 && performance.now() - a > CARD_HEAVY_MS) { x.dpr = 1; x.draw(x.start); }
+          if (NO_HOVER && x.dpr > 1 && ms > CARD_HEAVY_MS) { x.dpr = 1; drawLocal(x, x.start, 1); }
+          else noteCost(x, 'p', fullDpr(x), ms);
         }
         if (performance.now() > until) break;
       }
@@ -2279,17 +2389,12 @@ PL.app = (() => {
     };
     step();
   }
-  function stopMovingCards() { if (moving) { moving.stop(); moving = null; } }
-  // Every card in view playing (Play previews on, or a phone or tablet), or still cards that play when you
-  // point at one.
   function applyPreviewMode() {
     const all = playAll || NO_HOVER;
     const home = $('#home');
     if (home) home.classList.toggle('all-playing', all);
     if (page !== 'home' || !homeCards.length) return;
-    homeCards.forEach((x) => x.anim.stop());
-    stopMovingCards();
-    if (all) moveCards(homeCards);
+    setPlayAll(all);
   }
   function previewsButton() {
     const b = h('button', { class: 'home-btn', type: 'button', id: 'previewsBtn' });
@@ -2299,6 +2404,10 @@ PL.app = (() => {
       b.replaceChildren(icon(playAll ? 'stop' : 'play'), h('span', null, playAll ? 'Stop previews' : 'Play previews'));
     };
     b.addEventListener('click', () => { playAll = !playAll; show(); applyPreviewMode(); });
+    // (pointing at it starts the rest of the background threads, so they're ready by the click)
+    const ready = () => { if (!playAll) previewThreads.want(previewThreads.most()); };
+    b.addEventListener('pointerenter', ready);
+    b.addEventListener('focus', ready);
     show();
     return b;
   }
@@ -2321,7 +2430,7 @@ PL.app = (() => {
   for (const t of TOOLS) if (!CATEGORIES.includes(t.kind)) CATEGORIES.push(t.kind); // a new one still shows
   let homeCategory = '';
 
-  // Phones and tablets can't hover (or point precisely): there the cards on screen play on their own (moveCards),
+  // Phones and tablets can't hover (or point precisely): there the cards on screen play on their own (startCard),
   // at their default settings (Strand at Intensity 2.00, say), as under the pointer on a computer, and the Play
   // previews button is hidden (styles.css).
   const NO_HOVER = !!(window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches);
@@ -2358,6 +2467,7 @@ PL.app = (() => {
       }
       none.hidden = shown > 0;
       none.textContent = shown ? '' : `No pattern style called “${search.value.trim()}”${homeCategory ? ` in ${homeCategory}` : ''}.`;
+      if (homeCards.length) drawFirstFrames(homeCards); // (the cards that show now and haven't been drawn yet)
     };
     search.addEventListener('input', filter);
     search.addEventListener('keydown', (e) => {
@@ -2382,7 +2492,7 @@ PL.app = (() => {
             h('h1', null, 'Pattern Studio ', h('span', null, 'Generative Tool')),
             h('nav', { class: 'home-links', 'aria-label': 'Links' }, footLink('GitHub', LINKS.github), footLink('Contact', LINKS.contact))
           ),
-          h('p', null, 'Generative pattern tool with over 40 different fully customizable designs to choose from. Create backgrounds for social media posts, websites, presentations or anything else you like, then export them as images, SVGs or seamless video loops. Pick a style to start. Works offline in your browser.')
+          h('p', null, 'Generative pattern tool with over 50 different fully customizable designs to choose from. Create backgrounds for social media posts, websites, presentations or anything else you like, then export them as images, SVGs or seamless video loops. Pick a style to start. Works offline in your browser.')
         ),
         // the style count; under it the search and the dark / light switch, then the category and order menus and
         // Play previews (at the right of the search's row, or on a row of their own under it when there's no room)
@@ -2406,21 +2516,24 @@ PL.app = (() => {
       homeCards = [];
       for (const c of cards) {
         const st = defaultState(c.t, firstSeed(c.t.id));
-        const x = { card: c.card, st, frame: -1, dpr: NO_HOVER ? CARD_DPR_PHONE : 2 };
-        const draw = (frame) => {
-          const r = c.canvas.getBoundingClientRect();
-          const dpr = Math.min(x.dpr, window.devicePixelRatio || 1); // (phones: fewer pixels to draw)
-          const W = Math.max(40, Math.round(r.width * dpr)), H = Math.max(30, Math.round(r.height * dpr));
-          if (c.canvas.width !== W) c.canvas.width = W;
-          if (c.canvas.height !== H) c.canvas.height = H;
-          try { renderInto(c.canvas.getContext('2d'), W, H, st, frame, { preview: true, opaque: true }); } catch (e) { /* decorative */ }
+        const x = {
+          key: 'card' + ++cardSeq, card: c.card, canvas: c.canvas, ctx: c.canvas.getContext('2d'), st, start: firstFrame(c.t, st),
+          dpr: NO_HOVER ? CARD_DPR_PHONE : 2, frame: -1, shownD: 0, cssW: 0, cssH: 0, ms: {}, play: null, still: null, lastT: null, local: false, dead: false,
         };
-        const f0 = firstFrame(c.t, st);
-        const anim = hoverLoop(c.card, draw, st, f0);
-        cardAnims.push(anim);
-        homeCards.push(Object.assign(x, { draw, anim, start: f0 }));
+        // Pointing at a card (or the keyboard's focus on it) plays its loop; back to its first frame when you move
+        // away. Not on touch screens: there a tap would first count as hover, and some phones then skip the tap
+        // (the cards there play on their own).
+        if (!NO_HOVER) {
+          const point = () => { if (!pv.all) startCard(x); }, away = () => { if (!pv.all) stopCard(x, true); };
+          c.card.addEventListener('mouseenter', point);
+          c.card.addEventListener('mouseleave', away);
+          c.card.addEventListener('focus', point);
+          c.card.addEventListener('blur', away);
+        }
+        homeCards.push(x);
       }
       drawFirstFrames(homeCards); // (the ones on screen first)
+      previewThreads.want(NO_HOVER || playAll ? previewThreads.most() : 1);
       applyPreviewMode(); // Play previews, or still cards that play when you point at one
     });
   }

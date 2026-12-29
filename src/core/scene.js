@@ -130,7 +130,8 @@ PL.render = (() => {
     const [x0, y0, x1, y1] = glyphBox(ch), Q = STAMP.q, pad = Math.ceil(ow) + 2;
     const bx = Math.floor(x0 * s) - pad, by = Math.floor(-y1 * s) - pad; // the stamp's corner, from the character's pixel
     const w = Math.ceil(x1 * s) + pad + 1 - bx, h = Math.ceil(-y0 * s) + pad + 1 - by;
-    if (!stampCtx) stampCtx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    // (a page's canvas, or in a background thread, which has no page, an OffscreenCanvas)
+    if (!stampCtx) stampCtx = (typeof document !== 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(300, 150)).getContext('2d', { willReadFrequently: true });
     const cv = stampCtx.canvas;
     if (cv.width < w || cv.height < h) { cv.width = Math.max(cv.width, w); cv.height = Math.max(cv.height, h); }
     const x = stampCtx;
@@ -156,7 +157,7 @@ PL.render = (() => {
   // Draw a type layer by stamping; false (nothing drawn) when the direct path suits it better.
   function stampType(ctx, L) {
     const G = L.g, n = G.length / 3, cv = ctx.canvas;
-    if (n < STAMP.min || L.grad || !cv || typeof document === 'undefined') return false;
+    if (n < STAMP.min || L.grad || !cv || (typeof document === 'undefined' && typeof OffscreenCanvas === 'undefined')) return false;
     const m = ctx.getTransform();
     if (m.b !== 0 || m.c !== 0 || !(m.a > 0) || Math.abs(m.a - m.d) > 1e-9) return false;
     const Fd = L.gs * m.a; // px per em on the canvas

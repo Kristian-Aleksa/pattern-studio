@@ -25,7 +25,7 @@ def main():
     html = re.sub(r"/\*@inline ([^*]+)\*/\n?", inline, html)
 
     # Safety checks: inline JS must not contain sequences that end or confuse a <script> block.
-    scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.S)
+    scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", html, flags=re.S)
     for js in scripts:
         low = js.lower()
         if "</script" in low or "<!--" in js:
